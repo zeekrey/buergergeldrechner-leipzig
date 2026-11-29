@@ -2,21 +2,26 @@ import {
   type TStepContext,
   type TChild,
   diseases as DiseaseMap,
-  IncomeTypEnum,
+  type TIncomeType,
   type TAllowance,
 } from "./types";
+import { calculateAssets } from "./assets";
 import data from "./data.json";
 import {
   additionalChildNeedsCategory,
   flattenIncome,
   getChildAgeGroup,
 } from "./utils";
-import { z } from "zod";
 
 type TAdditional = { name: string; amount: number };
 
+/** Monthly Sofortzuschlag under § 72 Abs. 1 SGB II (from 1 January 2025). */
+export const IMMEDIATE_SUPPLEMENT_AMOUNT = 25;
+
+const roundCurrency = (amount: number) => Math.round(amount * 100) / 100;
+
 /**
- * "Bürgergeld" is the result of the following:
+ * "Grundsicherungsgeld" is the result of the following:
  *   Regelbedarf (base need)
  * + Mehrbedarf (additional need)
  * + Kosten der Unterkunft (spendings)
@@ -28,7 +33,7 @@ type TAdditional = { name: string; amount: number };
  *
  *   Bedarf (need)
  * - Einkommen abzgl. Freibeträge (income after allowance)
- * = Bürgergeldanspruch (overall)
+ * = Grundsicherungsanspruch (overall)
  */
 
 /**
@@ -306,36 +311,51 @@ export function calculateAdditionalNeeds(context: TStepContext) {
 }
 
 export function calculateChildBenefitTransfer(context: TStepContext) {
-  /** Child benefit transfer (Kindergeldübertrag) */
+  if (!context.community.length) return [];
 
-  /** 1.Evenly distribute the expenses (KdU) among all community members. */
-  const rentPerPerson =
-    Math.round((context.spendings.sum / context.community.length) * 100) / 100;
+  const rentPerPerson = context.spendings.sum / context.community.length;
+  const additionalNeeds = calculateAdditionalNeeds(context);
+  const allowances = calculateAllowance(context);
 
-  /** 2. Go through all childs */
-  const childBenefitTransfer = context.community
-    .filter((pers) => pers.type === "child")
-    .reduce<{ name: string; amount: number }[]>((acc, child) => {
-      /** 3. Get the base amount for the child (depending on age) */
-      const baseAmount = data.child[getChildAgeGroup(child.age)];
+  return context.community
+    .filter((person) => person.type === "child")
+    .reduce<{ name: string; amount: number }[]>((result, child) => {
+      const childBenefit = child.income
+        .filter((income) => income.type === "ChildAllowance")
+        .reduce((sum, income) => sum + income.amount, 0);
 
-      /** 4. Calculate the income sum. */
-      const incomeSum = child.income.reduce((_acc, curr) => {
-        return _acc + curr.amount;
-      }, 0);
+      if (childBenefit <= 0) return result;
 
-      /** 5. If the income is greater then the base amount + the rent share, add a benefit transfer. */
-      if (incomeSum > baseAmount + rentPerPerson)
-        acc.push({
+      // Existing transfer entries are derived values and must not influence a
+      // recalculation after another income position was edited.
+      const income = child.income
+        .filter((entry) => entry.type !== "ChildBenefitTransfer")
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      const allowance = allowances
+        .filter((entry) => entry.personId === child.id)
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      const childAdditionalNeeds =
+        additionalNeeds.community
+          .find((entry) => entry.personId === child.id)
+          ?.additionals.reduce((sum, entry) => sum + entry.amount, 0) ?? 0;
+      const need =
+        data.child[getChildAgeGroup(child.age)] +
+        childAdditionalNeeds +
+        rentPerPerson;
+      const transferableChildBenefit = Math.min(
+        Math.max(income - allowance - need, 0),
+        childBenefit
+      );
+
+      if (transferableChildBenefit > 0) {
+        result.push({
           name: child.name,
-          // FIXME: 255 should be the amount of child benefit
-          amount: Math.min(incomeSum - (baseAmount + rentPerPerson), 255),
+          amount: roundCurrency(transferableChildBenefit),
         });
+      }
 
-      return acc;
+      return result;
     }, []);
-
-  return childBenefitTransfer;
 }
 
 export function calculateAllowance(context: TStepContext): {
@@ -343,14 +363,40 @@ export function calculateAllowance(context: TStepContext): {
   type: TAllowance;
   amount: number;
 }[] {
-  /** Private insurance */
+  const basicDeductionIncomeTypes: TIncomeType[] = [
+    "BAfOG",
+    "VocationalTrainingAllowance",
+    "MaintenanceContributionFromMasterCraftsmen",
+  ];
+  const employmentAllowanceIncomeTypes: TIncomeType[] = [
+    "EmploymentIncome",
+    "SelfEmploymentIncome",
+    "ShortTimeWorkAllowance",
+  ];
+
+  const hasIncludedInsuranceDeduction = (
+    person: TStepContext["community"][number]
+  ) =>
+    person.income.some(
+      (income) =>
+        employmentAllowanceIncomeTypes.includes(income.type) ||
+        (basicDeductionIncomeTypes.includes(income.type) &&
+          income.amount > 0) ||
+        (income.type === "VoluntarySocialYear" && (income.allowance ?? 0) > 0)
+    );
+
+  /** Private insurance (§ 11b Abs. 1 Satz 1 Nr. 3 SGB II, § 6 Abs. 1 Nr. 1 Bürgergeld-V) */
   const legitimate = context.community.filter((person) => {
-    if (
+    const netIncome = person.income.reduce(
+      (sum, income) => sum + income.amount,
+      0
+    );
+
+    return (
       (person.type === "adult" || getChildAgeGroup(person.age) === "18+") &&
-      person.income?.length > 0 &&
-      person.income?.every((income) => income.type !== "EmploymentIncome")
-    )
-      return true;
+      netIncome > 0 &&
+      !hasIncludedInsuranceDeduction(person)
+    );
   });
 
   /** Allowance from income */
@@ -364,20 +410,19 @@ export function calculateAllowance(context: TStepContext): {
       }))
   );
 
-  /** Basic deduction amount, only once */
-  const schema = z.array(IncomeTypEnum);
-  const legitimateIncomeTypes: z.infer<typeof schema> = [
-    "BAfOG",
-    "VocationalTrainingAllowance",
-    "MaintenanceContributionFromMasterCraftsmen",
-  ];
-
+  /** Basic deduction amount (100 EUR Grundfreibetrag, only once per person; includes the 30 EUR insurance allowance) */
   const baseDeduction = context.community.reduce<
     { personId: string; type: "baseDeduction"; amount: number }[]
   >((acc, curr) => {
-    const hasBasicDeduction = curr.income.some((item) =>
-      legitimateIncomeTypes.includes(item.type)
+    const hasEmploymentAllowance = curr.income.some((item) =>
+      employmentAllowanceIncomeTypes.includes(item.type)
     );
+    const hasBasicDeduction =
+      !hasEmploymentAllowance &&
+      curr.income.some(
+        (item) =>
+          basicDeductionIncomeTypes.includes(item.type) && item.amount > 0
+      );
 
     if (hasBasicDeduction) {
       acc.push({
@@ -406,29 +451,378 @@ export function calculateIncome(context: TStepContext) {
   return flattenedIncome.reduce((acc, curr) => acc + curr.amount, 0);
 }
 
-export function calculateOverall(context: TStepContext) {
+type BenefitCommunityResult = {
+  context: TStepContext;
+  excludedPersonIds: string[];
+  requiresManualReview: boolean;
+};
+
+export type ImmediateSupplementResult = {
+  sum: number;
+  community: { personId: string; name: string; amount: number }[];
+};
+
+export type OverallCalculation = {
+  baseNeed: ReturnType<typeof calculateBaseNeed>;
+  additionalNeeds: ReturnType<typeof calculateAdditionalNeeds>;
+  immediateSupplement: ImmediateSupplementResult;
+  spendings: number;
+  spendingDetails: TStepContext["spendings"];
+  housingCostLimit: number | null;
+  housingCostReduction: number;
+  need: number;
+  income: {
+    sum: number;
+    community: ReturnType<typeof flattenIncome>;
+  };
+  allowance: ReturnType<typeof calculateAllowance>;
+  incomeAfterAllowance: number;
+  assets: ReturnType<typeof calculateAssets>;
+  overall: number;
+  resultStatus: "calculated" | "manual-review";
+  benefitCommunity: TStepContext["community"];
+  benefitCommunityRequiresManualReview: boolean;
+  excludedPersonIds: string[];
+};
+
+// Leipzig's 150% gross cold rent limits for benefit periods from 1 July 2026.
+const housingCostLimits = [536.43, 699.45, 903.9, 1034.51, 1203.72];
+
+export function calculateHousingCosts(context: TStepContext) {
+  const children = context.community.filter((person) => person.type === "child");
+  const exempt = children.some((child) => child.age < 18) ||
+    (children.length > 0 && context.community.some((person) =>
+      person.income.some((income) => income.type === "ChildAllowance" && income.amount > 0)
+    ));
+  const size = context.community.length;
+  const limit = exempt || size === 0 ? null : size <= 5
+    ? housingCostLimits[size - 1]
+    : roundCurrency(housingCostLimits[4] + (size - 5) * 126.72);
+  const grossColdRent = roundCurrency(context.spendings.rent + context.spendings.utilities);
+  const reduction = limit === null ? 0 : roundCurrency(Math.max(0, grossColdRent - limit));
+
+  return {
+    limit,
+    reduction,
+    sum: roundCurrency(grossColdRent - reduction + context.spendings.heating),
+  };
+}
+
+/**
+ * Children under 25 only belong to the benefit community while their own
+ * assessable income does not cover their individual need. Their surplus may
+ * not be used to cover the needs of parents or siblings.
+ */
+export function calculateBenefitCommunity(
+  context: TStepContext
+): BenefitCommunityResult {
+  if (!context.community.length) {
+    return {
+      context,
+      excludedPersonIds: [] as string[],
+      requiresManualReview: false,
+    };
+  }
+
+  const rentPerPerson = context.spendings.sum / context.community.length;
   const baseNeed = calculateBaseNeed(context);
   const additionalNeeds = calculateAdditionalNeeds(context);
-  const income = calculateIncome(context);
   const allowance = calculateAllowance(context);
 
-  const need = baseNeed.sum + additionalNeeds.sum + context.spendings.sum;
+  const excludedPersonIds: string[] = [];
+  let requiresManualReview = false;
+
+  context.community
+    .filter((person) => person.type === "child" && person.age < 25)
+    .forEach((child) => {
+      const individualBaseNeed =
+        baseNeed.community.find((entry) => entry.personId === child.id)
+          ?.amount ?? 0;
+      const individualAdditionalNeeds =
+        additionalNeeds.community
+          .find((entry) => entry.personId === child.id)
+          ?.additionals.reduce((sum, entry) => sum + entry.amount, 0) ?? 0;
+      const individualNeed =
+        individualBaseNeed + individualAdditionalNeeds + rentPerPerson;
+      const individualIncome = child.income.reduce(
+        (sum, entry) => sum + entry.amount,
+        0
+      );
+      const individualAllowance = allowance
+        .filter((entry) => entry.personId === child.id)
+        .reduce((sum, entry) => sum + entry.amount, 0);
+      const incomeAfterAllowance = individualIncome - individualAllowance;
+
+      if (incomeAfterAllowance >= individualNeed) {
+        excludedPersonIds.push(child.id);
+        return;
+      }
+
+      const individualAssets = calculateAssets({
+        ...context,
+        community: [child],
+        isEmployable: false,
+        assets: {
+          ...context.assets,
+          items: context.assets.items.filter(
+            (asset) => asset.personId === child.id
+          ),
+        },
+      });
+      const assetsWouldMakeChildSelfSupporting =
+        incomeAfterAllowance + individualAssets.excess >= individualNeed;
+
+      if (!assetsWouldMakeChildSelfSupporting) return;
+      if (individualAssets.requiresManualReview) {
+        requiresManualReview = true;
+        return;
+      }
+      excludedPersonIds.push(child.id);
+    });
+
+  const community = context.community.filter(
+    (person) => !excludedPersonIds.includes(person.id)
+  );
+  const communityShare = community.length / context.community.length;
+  const spendings = {
+    rent: roundCurrency(context.spendings.rent * communityShare),
+    utilities: roundCurrency(context.spendings.utilities * communityShare),
+    heating: roundCurrency(context.spendings.heating * communityShare),
+    sum: roundCurrency(rentPerPerson * community.length),
+  };
+
+  return {
+    context: {
+      ...context,
+      community,
+      spendings,
+      assets: {
+        ...context.assets,
+        items: context.assets.items.filter(
+          (asset) => !excludedPersonIds.includes(asset.personId)
+        ),
+      },
+    },
+    excludedPersonIds,
+    requiresManualReview,
+  };
+}
+
+/**
+ * Calculates the monthly Sofortzuschlag (25 EUR) under § 72 SGB II for children,
+ * adolescents, and young adults whose base need corresponds to Regelbedarfsstufe
+ * 3, 4, 5, or 6.
+ *
+ * The Sofortzuschlag is an additional benefit and does not create entitlement on
+ * its own (Rz. 72.2). It also applies to children excluded from the benefit
+ * community solely because Kindergeld covers their need (§ 72 Abs. 1 Satz 2 Nr. 2).
+ */
+export function calculateImmediateSupplement(
+  context: TStepContext,
+  benefitContext: TStepContext,
+  excludedPersonIds: string[],
+  entitlementBeforeSupplement: number
+): ImmediateSupplementResult {
+  if (entitlementBeforeSupplement <= 0 || !context.community.length) {
+    return { sum: 0, community: [] };
+  }
+
+  const eligibleFromBenefitCommunity = benefitContext.community
+    .filter((person) => person.type === "child")
+    .map((child) => ({
+      personId: child.id,
+      name: child.name,
+      amount: IMMEDIATE_SUPPLEMENT_AMOUNT,
+    }));
+
+  const excludedChildrenWithKindergeld = context.community.filter(
+    (person): person is TChild =>
+      person.type === "child" &&
+      person.age < 25 &&
+      excludedPersonIds.includes(person.id) &&
+      person.income.some(
+        (income) => income.type === "ChildAllowance" && income.amount > 0
+      )
+  );
+
+  const eligibleFromExcluded: {
+    personId: string;
+    name: string;
+    amount: number;
+  }[] = [];
+
+  if (excludedChildrenWithKindergeld.length > 0) {
+    const rentPerPerson = context.spendings.sum / context.community.length;
+    const baseNeed = calculateBaseNeed(context);
+    const additionalNeeds = calculateAdditionalNeeds(context);
+
+    excludedChildrenWithKindergeld.forEach((child) => {
+      const individualBaseNeed =
+        baseNeed.community.find((entry) => entry.personId === child.id)
+          ?.amount ?? 0;
+      const individualAdditionalNeeds =
+        additionalNeeds.community
+          .find((entry) => entry.personId === child.id)
+          ?.additionals.reduce((sum, entry) => sum + entry.amount, 0) ?? 0;
+      const individualNeed =
+        individualBaseNeed + individualAdditionalNeeds + rentPerPerson;
+
+      const childWithoutKindergeld: TChild = {
+        ...child,
+        income: child.income.filter(
+          (entry) =>
+            entry.type !== "ChildAllowance" &&
+            entry.type !== "ChildBenefitTransfer"
+        ),
+      };
+      const incomeWithoutKindergeld = childWithoutKindergeld.income.reduce(
+        (sum, entry) => sum + entry.amount,
+        0
+      );
+      const allowanceWithoutKindergeld = calculateAllowance({
+        ...context,
+        community: [childWithoutKindergeld],
+      }).reduce((sum, entry) => sum + entry.amount, 0);
+      const individualAssets = calculateAssets({
+        ...context,
+        community: [child],
+        isEmployable: false,
+        assets: {
+          ...context.assets,
+          items: context.assets.items.filter(
+            (asset) => asset.personId === child.id
+          ),
+        },
+      });
+
+      if (
+        incomeWithoutKindergeld -
+          allowanceWithoutKindergeld +
+          individualAssets.excess <
+        individualNeed
+      ) {
+        eligibleFromExcluded.push({
+          personId: child.id,
+          name: child.name,
+          amount: IMMEDIATE_SUPPLEMENT_AMOUNT,
+        });
+      }
+    });
+  }
+
+  const eligibleIds = new Set([
+    ...eligibleFromBenefitCommunity.map((entry) => entry.personId),
+    ...eligibleFromExcluded.map((entry) => entry.personId),
+  ]);
+  const community = context.community
+    .filter((person) => eligibleIds.has(person.id))
+    .map((child) => ({
+      personId: child.id,
+      name: child.name,
+      amount: IMMEDIATE_SUPPLEMENT_AMOUNT,
+    }));
+
+  return {
+    sum: community.reduce((sum, entry) => sum + entry.amount, 0),
+    community,
+  };
+}
+
+export function calculateOverall(
+  context: TStepContext
+): OverallCalculation {
+  const {
+    context: benefitContext,
+    excludedPersonIds,
+    requiresManualReview: benefitCommunityRequiresManualReview,
+  } = calculateBenefitCommunity(context);
+  const baseNeed = calculateBaseNeed(benefitContext);
+  const additionalNeeds = calculateAdditionalNeeds(benefitContext);
+  const income = calculateIncome(benefitContext);
+  const allowance = calculateAllowance(benefitContext);
+  const housingCosts = calculateHousingCosts(benefitContext);
+
+  const need =
+    baseNeed.sum + additionalNeeds.sum + housingCosts.sum;
   const incomeAfterAllowance =
     income - allowance.reduce((acc, curr) => acc + (curr.amount ?? 0), 0);
+  const assets = calculateAssets(benefitContext);
+  const entitlementBeforeSupplement = roundCurrency(
+    need - incomeAfterAllowance
+  );
+  const immediateSupplement = calculateImmediateSupplement(
+    context,
+    benefitContext,
+    excludedPersonIds,
+    entitlementBeforeSupplement
+  );
+  const overall = roundCurrency(
+    entitlementBeforeSupplement + immediateSupplement.sum
+  );
+  const resultStatus =
+    assets.requiresManualReview || benefitCommunityRequiresManualReview
+      ? "manual-review"
+      : "calculated";
 
   return {
     baseNeed,
     additionalNeeds,
-    spendings: context.spendings.sum,
+    immediateSupplement,
+    spendings: housingCosts.sum,
+    spendingDetails: { ...benefitContext.spendings, sum: housingCosts.sum },
+    housingCostLimit: housingCosts.limit,
+    housingCostReduction: housingCosts.reduction,
     need,
     income: {
       sum: income,
-      community: flattenIncome,
+      community: flattenIncome(benefitContext.community),
     },
     allowance,
     incomeAfterAllowance,
-    overall: need - incomeAfterAllowance,
+    assets,
+    overall,
+    resultStatus,
+    benefitCommunity: benefitContext.community,
+    benefitCommunityRequiresManualReview,
+    excludedPersonIds,
   };
+}
+
+export function calculateSelfEmploymentIncome({
+  revenue,
+  expenses,
+  hasMinorChild,
+  isYoung,
+}: {
+  revenue: number;
+  expenses: number;
+  hasMinorChild: boolean;
+  isYoung: boolean;
+}) {
+  if (revenue < 0 || expenses < 0) {
+    return {
+      allowance: 0,
+      income: 0,
+    };
+  }
+
+  const profit = Math.max(revenue - expenses, 0);
+
+  if (profit === 0) {
+    return {
+      allowance: 0,
+      income: 0,
+    };
+  }
+
+  // For self-employment, both the assessable income and the allowance are
+  // based on profit (revenue minus business expenses), not on revenue.
+  return calculateSalary({
+    gross: profit,
+    net: profit,
+    hasMinorChild,
+    isYoung,
+  });
 }
 
 export function calculateSalary({
