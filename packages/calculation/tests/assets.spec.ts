@@ -189,14 +189,87 @@ describe("calculateAssets", () => {
     expect(result.countable).toBe(6000);
   });
 
-  test("does not use the applicant's vehicle exemption for another owner", () => {
+  test("exempts one appropriate vehicle per employable community member (partner and child aged 15+)", () => {
     const result = calculateAssets(
-      context([adult("applicant", 35), adult("partner", 35)], {
+      context(
+        [
+          adult("applicant", 46),
+          adult("partner", 37),
+          child("child1", 20),
+          child("child2", 17),
+          child("child3", 8),
+        ],
+        {
+          ...emptyAssets,
+          items: [
+            {
+              id: "bank",
+              personId: "applicant",
+              type: "BankAccount",
+              amount: 2000,
+            },
+            {
+              id: "applicant-car",
+              personId: "applicant",
+              type: "Vehicle",
+              amount: 3000,
+              remainingLoan: 0,
+            },
+            {
+              id: "partner-car",
+              personId: "partner",
+              type: "Vehicle",
+              amount: 6000,
+              remainingLoan: 0,
+            },
+            {
+              id: "child1-car",
+              personId: "child1",
+              type: "Vehicle",
+              amount: 5000,
+              remainingLoan: 0,
+            },
+          ],
+        }
+      )
+    );
+
+    expect(result.countable).toBe(2000);
+    expect(result.items.reduce((sum, item) => sum + item.exempt, 0)).toBe(
+      14000
+    );
+    expect(result.items).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          id: "applicant-car",
+          countable: 0,
+          exempt: 3000,
+        }),
+        expect.objectContaining({
+          id: "partner-car",
+          countable: 0,
+          exempt: 6000,
+        }),
+        expect.objectContaining({
+          id: "child1-car",
+          countable: 0,
+          exempt: 5000,
+        }),
+      ])
+    );
+    expect(result.allowance).toBe(37500);
+    expect(result.excess).toBe(0);
+    expect(result.manualReviewReasons).toContain("vehicle");
+  });
+
+  test("does not exempt a vehicle for a child under 15 or an adult aged 67+", () => {
+    const minorResult = calculateAssets(
+      context([adult("applicant", 35), child("minor", 14)], {
         ...emptyAssets,
         items: [
           {
-            id: "partner-car",
-            personId: "partner",
+            id: "minor-car",
+            personId: "minor",
             type: "Vehicle",
             amount: 12000,
             remainingLoan: 0,
@@ -205,8 +278,136 @@ describe("calculateAssets", () => {
       })
     );
 
-    expect(result.countable).toBe(12000);
-    expect(result.manualReviewReasons).toContain("vehicle");
+    expect(minorResult.countable).toBe(12000);
+    expect(minorResult.items).toEqual([
+      expect.objectContaining({ id: "minor-car", countable: 12000, exempt: 0 }),
+    ]);
+
+    const seniorResult = calculateAssets(
+      context([adult("applicant", 35), adult("senior", 67)], {
+        ...emptyAssets,
+        items: [
+          {
+            id: "senior-car",
+            personId: "senior",
+            type: "Vehicle",
+            amount: 12000,
+            remainingLoan: 0,
+          },
+        ],
+      })
+    );
+
+    expect(seniorResult.countable).toBe(12000);
+    expect(seniorResult.items).toEqual([
+      expect.objectContaining({
+        id: "senior-car",
+        countable: 12000,
+        exempt: 0,
+      }),
+    ]);
+  });
+
+  test("applies the exact employability age boundaries (15 and 66)", () => {
+    const result = calculateAssets(
+      context([adult("applicant", 66), child("teen", 15)], {
+        ...emptyAssets,
+        items: [
+          {
+            id: "adult-car",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 10000,
+            remainingLoan: 0,
+          },
+          {
+            id: "teen-car",
+            personId: "teen",
+            type: "Vehicle",
+            amount: 8000,
+            remainingLoan: 0,
+          },
+        ],
+      })
+    );
+
+    expect(result.countable).toBe(0);
+    expect(result.items.reduce((sum, item) => sum + item.exempt, 0)).toBe(
+      18000
+    );
+  });
+
+  test("exempts a second vehicle owned by an employable adult when another employable BG member has no car, without pooling 15.000 € onto one car", () => {
+    const twoCarsResult = calculateAssets(
+      context([adult("applicant", 46), adult("partner", 37)], {
+        ...emptyAssets,
+        items: [
+          {
+            id: "car1",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 10000,
+            remainingLoan: 0,
+          },
+          {
+            id: "car2",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 6000,
+            remainingLoan: 0,
+          },
+        ],
+      })
+    );
+
+    expect(twoCarsResult.countable).toBe(0);
+    expect(
+      twoCarsResult.items.reduce((sum, item) => sum + item.exempt, 0)
+    ).toBe(16000);
+
+    const expensiveSingleCarResult = calculateAssets(
+      context([adult("applicant", 46), adult("partner", 37)], {
+        ...emptyAssets,
+        items: [
+          {
+            id: "expensive-car",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 25000,
+            remainingLoan: 0,
+          },
+        ],
+      })
+    );
+
+    expect(expensiveSingleCarResult.countable).toBe(10000);
+    expect(expensiveSingleCarResult.items).toEqual([
+      expect.objectContaining({
+        id: "expensive-car",
+        countable: 10000,
+        exempt: 15000,
+      }),
+    ]);
+  });
+
+  test("respects isEmployable=false for the applicant", () => {
+    const result = calculateAssets({
+      ...context([adult("applicant", 35)], {
+        ...emptyAssets,
+        items: [
+          {
+            id: "applicant-car",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 10000,
+            remainingLoan: 0,
+          },
+        ],
+      }),
+      isEmployable: false,
+    });
+
+    expect(result.countable).toBe(10000);
   });
 
   test("exempts an appropriate owner-occupied home during Karenzzeit", () => {
