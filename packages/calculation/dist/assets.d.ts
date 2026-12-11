@@ -8,6 +8,10 @@ export declare const ASSET_ALLOWANCE_BY_AGE: {
 };
 /** Vermutete Angemessenheit eines Kfz laut fachlicher Weisung */
 export declare const APPROPRIATE_VEHICLE_VALUE = 15000;
+/** § 7 Abs. 1 Satz 1 Nr. 1, § 7a SGB II */
+export declare const EMPLOYABLE_MIN_AGE = 15;
+export declare const EMPLOYABLE_MAX_AGE = 67;
+export declare function isEmployableAge(age: number): boolean;
 /**
  * Höchstbetrag je angefangenem Jahr der Selbstständigkeit ohne
  * Rentenversicherungsbeiträge, Antragstellung 2026 (9.000 €).

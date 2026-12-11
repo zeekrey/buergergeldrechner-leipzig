@@ -387,14 +387,16 @@ export function calculateAllowance(context: TStepContext): {
 
   /** Private insurance (§ 11b Abs. 1 Satz 1 Nr. 3 SGB II, § 6 Abs. 1 Nr. 1 Bürgergeld-V) */
   const legitimate = context.community.filter((person) => {
-    const netIncome = person.income.reduce(
-      (sum, income) => sum + income.amount,
-      0
-    );
+    const countableIncome = person.income.reduce((sum, income) => {
+      if (income.type === "ParentalAllowance") {
+        return sum + Math.max(0, income.amount - (income.allowance ?? 0));
+      }
+      return sum + income.amount;
+    }, 0);
 
     return (
       (person.type === "adult" || getChildAgeGroup(person.age) === "18+") &&
-      netIncome > 0 &&
+      countableIncome > 0 &&
       !hasIncludedInsuranceDeduction(person)
     );
   });
@@ -561,7 +563,6 @@ export function calculateBenefitCommunity(
       const individualAssets = calculateAssets({
         ...context,
         community: [child],
-        isEmployable: false,
         assets: {
           ...context.assets,
           items: context.assets.items.filter(
@@ -686,7 +687,6 @@ export function calculateImmediateSupplement(
       const individualAssets = calculateAssets({
         ...context,
         community: [child],
-        isEmployable: false,
         assets: {
           ...context.assets,
           items: context.assets.items.filter(
@@ -785,6 +785,30 @@ export function calculateOverall(
     benefitCommunity: benefitContext.community,
     benefitCommunityRequiresManualReview,
     excludedPersonIds,
+  };
+}
+
+export function calculateParentalAllowance({
+  claim,
+  officialAllowance,
+  type,
+}: {
+  claim: number;
+  officialAllowance: number;
+  type: "normal" | "plus";
+}) {
+  const normalizedClaim = Math.max(0, Number(claim));
+  const normalizedOfficialAllowance = Math.max(0, Number(officialAllowance));
+  const maximumAllowance = type === "normal" ? 300 : 150;
+  const allowance = Math.min(
+    normalizedOfficialAllowance,
+    maximumAllowance,
+    normalizedClaim
+  );
+
+  return {
+    allowance: roundCurrency(allowance),
+    income: roundCurrency(normalizedClaim),
   };
 }
 
