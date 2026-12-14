@@ -7,6 +7,7 @@ import {
   calculateOverall,
   calculateIncome,
   calculateHousingCosts,
+  calculateParentalAllowance,
   calculateSalary,
   calculateSelfEmploymentIncome,
 } from "../src/calculation";
@@ -79,6 +80,91 @@ describe("salary", () => {
     ).toEqual({
       allowance: 378,
       income: 1700,
+    });
+  });
+});
+
+describe("parental allowance (§ 10 Abs. 5 BEEG)", () => {
+  test("returns the full Elterngeld claim as income and caps the allowance at 300 EUR for normal Elterngeld", () => {
+    expect(
+      calculateParentalAllowance({
+        claim: 450,
+        officialAllowance: 300,
+        type: "normal",
+      })
+    ).toEqual({
+      allowance: 300,
+      income: 450,
+    });
+
+    expect(
+      calculateParentalAllowance({
+        claim: 300,
+        officialAllowance: 255,
+        type: "normal",
+      })
+    ).toEqual({
+      allowance: 255,
+      income: 300,
+    });
+
+    expect(
+      calculateParentalAllowance({
+        claim: 450,
+        officialAllowance: 400,
+        type: "normal",
+      })
+    ).toEqual({
+      allowance: 300,
+      income: 450,
+    });
+  });
+
+  test("caps the allowance at 150 EUR for Elterngeld Plus", () => {
+    expect(
+      calculateParentalAllowance({
+        claim: 310.42,
+        officialAllowance: 150,
+        type: "plus",
+      })
+    ).toEqual({
+      allowance: 150,
+      income: 310.42,
+    });
+
+    expect(
+      calculateParentalAllowance({
+        claim: 310.42,
+        officialAllowance: 200,
+        type: "plus",
+      })
+    ).toEqual({
+      allowance: 150,
+      income: 310.42,
+    });
+  });
+
+  test("never allows the allowance to exceed the claim and supports 0 EUR official allowance", () => {
+    expect(
+      calculateParentalAllowance({
+        claim: 200,
+        officialAllowance: 300,
+        type: "normal",
+      })
+    ).toEqual({
+      allowance: 200,
+      income: 200,
+    });
+
+    expect(
+      calculateParentalAllowance({
+        claim: 300,
+        officialAllowance: 0,
+        type: "normal",
+      })
+    ).toEqual({
+      allowance: 0,
+      income: 300,
     });
   });
 });
@@ -826,6 +912,234 @@ describe("calculateOverall", () => {
     expect(result.assets.items).toEqual([
       expect.objectContaining({ id: "child-car", countable: 12000 }),
     ]);
+  });
+  test("exempts an appropriate vehicle for an employable child aged 15+ during benefit community assessment", () => {
+    const result = calculateOverall({
+      ...defaultContext,
+      community: [
+        { ...defaultAdult, id: "parent", age: 46 },
+        { ...defaultChild, id: "child", age: 20 },
+      ],
+      assets: {
+        ...emptyAssets,
+        items: [
+          {
+            id: "child-car",
+            personId: "child",
+            type: "Vehicle",
+            amount: 12000,
+            remainingLoan: 0,
+          },
+        ],
+      },
+    });
+
+    expect(result.excludedPersonIds).toEqual([]);
+    expect(result.benefitCommunityRequiresManualReview).toBe(false);
+    expect(result.assets.countable).toBe(0);
+    expect(result.assets.items).toEqual([
+      expect.objectContaining({ id: "child-car", countable: 0, exempt: 12000 }),
+    ]);
+  });
+
+  test("calculates parental allowance without double-deducting the allowance and exempts vehicles for all employable members (Beispielfall 82db43c6)", () => {
+    const parentalAllowance = calculateParentalAllowance({
+      claim: 450,
+      officialAllowance: 300,
+      type: "normal",
+    });
+
+    const result = calculateOverall({
+      isEmployable: true,
+      income: { sum: 0, allowance: 0 },
+      spendings: { rent: 900, utilities: 300, heating: 400, sum: 1600 },
+      community: [
+        {
+          ...defaultAdult,
+          id: "applicant",
+          name: "Antragsteller",
+          age: 46,
+          income: [
+            {
+              id: "eg-1",
+              type: "ParentalAllowance",
+              parentalAllowanceType: "normal",
+              claim: 450,
+              officialAllowance: 300,
+              amount: parentalAllowance.income,
+              allowance: parentalAllowance.allowance,
+            },
+          ],
+        },
+        {
+          ...defaultAdult,
+          id: "partner",
+          name: "Partner",
+          age: 37,
+          income: [],
+        },
+        {
+          ...defaultChild,
+          id: "child-1",
+          name: "Kind 1",
+          age: 20,
+          income: [
+            { id: "kg-1", type: "ChildAllowance", amount: 259, allowance: 0 },
+            {
+              id: "bab-1",
+              type: "VocationalTrainingAllowance",
+              amount: 350,
+              allowance: 0,
+            },
+          ],
+        },
+        {
+          ...defaultChild,
+          id: "child-2",
+          name: "Kind 2",
+          age: 17,
+          income: [
+            { id: "kg-2", type: "ChildAllowance", amount: 259, allowance: 0 },
+          ],
+        },
+        {
+          ...defaultChild,
+          id: "child-3",
+          name: "Kind 3",
+          age: 8,
+          income: [
+            { id: "kg-3", type: "ChildAllowance", amount: 259, allowance: 0 },
+          ],
+        },
+      ],
+      assets: {
+        hasReceivedBenefitsForOneYear: false,
+        selfEmploymentYearsWithoutPension: 0,
+        items: [
+          {
+            id: "bank-1",
+            personId: "applicant",
+            type: "BankAccount",
+            amount: 2000,
+          },
+          {
+            id: "car-applicant",
+            personId: "applicant",
+            type: "Vehicle",
+            amount: 3000,
+            remainingLoan: 0,
+          },
+          {
+            id: "car-partner",
+            personId: "partner",
+            type: "Vehicle",
+            amount: 6000,
+            remainingLoan: 0,
+          },
+          {
+            id: "car-child1",
+            personId: "child-1",
+            type: "Vehicle",
+            amount: 5000,
+            remainingLoan: 0,
+          },
+        ],
+      },
+    });
+
+    expect(result.baseNeed.sum).toBe(2324);
+    expect(result.spendings).toBe(1600);
+    expect(result.need).toBe(3924);
+    expect(result.income.sum).toBe(1577);
+    expect(result.allowance).toEqual([
+      { personId: "child-1", type: "baseDeduction", amount: 100 },
+      { personId: "applicant", type: "insurance", amount: 30 },
+      { personId: "applicant", type: "ParentalAllowance", amount: 300 },
+    ]);
+    expect(result.incomeAfterAllowance).toBe(1147);
+    expect(result.immediateSupplement.sum).toBe(75);
+    expect(result.assets.countable).toBe(2000);
+    expect(
+      result.assets.items.reduce((sum, item) => sum + item.exempt, 0)
+    ).toBe(14000);
+    expect(result.assets.allowance).toBe(37500);
+    expect(result.assets.excess).toBe(0);
+    expect(result.overall).toBe(2852);
+  });
+
+  test("does not grant the 30 EUR insurance allowance when Elterngeld is fully exempt and no other income exists", () => {
+    const parentalAllowance = calculateParentalAllowance({
+      claim: 300,
+      officialAllowance: 300,
+      type: "normal",
+    });
+
+    const result = calculateOverall({
+      ...defaultContext,
+      community: [
+        {
+          ...defaultAdult,
+          id: "applicant",
+          income: [
+            {
+              id: "eg-full",
+              type: "ParentalAllowance",
+              parentalAllowanceType: "normal",
+              claim: 300,
+              officialAllowance: 300,
+              amount: parentalAllowance.income,
+              allowance: parentalAllowance.allowance,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.allowance).toEqual([
+      { personId: "applicant", type: "ParentalAllowance", amount: 300 },
+    ]);
+    expect(result.incomeAfterAllowance).toBe(0);
+  });
+
+  test("still grants the 30 EUR insurance allowance when Elterngeld is fully exempt but another countable income exists", () => {
+    const parentalAllowance = calculateParentalAllowance({
+      claim: 300,
+      officialAllowance: 300,
+      type: "normal",
+    });
+
+    const result = calculateOverall({
+      ...defaultContext,
+      community: [
+        {
+          ...defaultAdult,
+          id: "applicant",
+          income: [
+            {
+              id: "eg-full",
+              type: "ParentalAllowance",
+              parentalAllowanceType: "normal",
+              claim: 300,
+              officialAllowance: 300,
+              amount: parentalAllowance.income,
+              allowance: parentalAllowance.allowance,
+            },
+            {
+              id: "kg",
+              type: "ChildAllowance",
+              amount: 259,
+              allowance: 0,
+            },
+          ],
+        },
+      ],
+    });
+
+    expect(result.allowance).toEqual([
+      { personId: "applicant", type: "insurance", amount: 30 },
+      { personId: "applicant", type: "ParentalAllowance", amount: 300 },
+    ]);
+    expect(result.incomeAfterAllowance).toBe(229);
   });
 });
 

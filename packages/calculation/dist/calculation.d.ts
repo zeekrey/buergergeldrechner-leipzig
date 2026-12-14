@@ -111,6 +111,14 @@ export declare function calculateBenefitCommunity(context: TStepContext): Benefi
  */
 export declare function calculateImmediateSupplement(context: TStepContext, benefitContext: TStepContext, excludedPersonIds: string[], entitlementBeforeSupplement: number): ImmediateSupplementResult;
 export declare function calculateOverall(context: TStepContext): OverallCalculation;
+export declare function calculateParentalAllowance({ claim, officialAllowance, type, }: {
+    claim: number;
+    officialAllowance: number;
+    type: "normal" | "plus";
+}): {
+    allowance: number;
+    income: number;
+};
 export declare function calculateSelfEmploymentIncome({ revenue, expenses, hasMinorChild, isYoung, }: {
     revenue: number;
     expenses: number;

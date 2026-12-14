@@ -11,6 +11,14 @@ export const ASSET_ALLOWANCE_BY_AGE = {
 /** Vermutete Angemessenheit eines Kfz laut fachlicher Weisung */
 export const APPROPRIATE_VEHICLE_VALUE = 15000;
 
+/** § 7 Abs. 1 Satz 1 Nr. 1, § 7a SGB II */
+export const EMPLOYABLE_MIN_AGE = 15;
+export const EMPLOYABLE_MAX_AGE = 67;
+
+export function isEmployableAge(age: number): boolean {
+  return age >= EMPLOYABLE_MIN_AGE && age < EMPLOYABLE_MAX_AGE;
+}
+
 /**
  * Höchstbetrag je angefangenem Jahr der Selbstständigkeit ohne
  * Rentenversicherungsbeiträge, Antragstellung 2026 (9.000 €).
@@ -93,9 +101,19 @@ export function calculateAssets(context: TStepContext): AssetCalculation {
     0
   );
 
-  const knownEmployablePersonId = context.isEmployable
-    ? context.community.at(0)?.id
-    : undefined;
+  const employablePersonIds = new Set(
+    context.community
+      .filter((person, index) => {
+        if (person.age === undefined || !isEmployableAge(person.age)) {
+          return false;
+        }
+        if (index === 0 && person.type === "adult" && !context.isEmployable) {
+          return false;
+        }
+        return true;
+      })
+      .map((person) => person.id)
+  );
 
   const activePersonIds = new Set(context.community.map((person) => person.id));
   const activeItems = assets.items.filter((item) =>
@@ -106,18 +124,19 @@ export function calculateAssets(context: TStepContext): AssetCalculation {
     (item): item is Extract<TAsset, { type: "Vehicle" }> =>
       item.type === "Vehicle"
   );
-  const exemptVehicleId = knownEmployablePersonId
-    ? vehicles
-        .filter((item) => item.personId === knownEmployablePersonId)
-        .map((item) => ({ id: item.id, net: netVehicleValue(item) }))
-        .sort((a, b) => b.net - a.net)
-        .at(0)?.id
-    : undefined;
+  const exemptVehicleIds = new Set(
+    vehicles
+      .filter((item) => employablePersonIds.has(item.personId))
+      .map((item) => ({ id: item.id, net: netVehicleValue(item) }))
+      .sort((a, b) => b.net - a.net)
+      .slice(0, employablePersonIds.size)
+      .map((item) => item.id)
+  );
 
   const vehicleCountable = new Map<string, { countable: number; exempt: number }>();
   vehicles.forEach((item) => {
     const net = netVehicleValue(item);
-    if (item.id === exemptVehicleId) {
+    if (exemptVehicleIds.has(item.id)) {
       const countable = Math.max(0, net - APPROPRIATE_VEHICLE_VALUE);
       vehicleCountable.set(item.id, { countable, exempt: net - countable });
       return;

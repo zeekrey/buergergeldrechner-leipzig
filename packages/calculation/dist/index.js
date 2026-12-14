@@ -5994,6 +5994,11 @@ var ASSET_ALLOWANCE_BY_AGE = {
   from50: 20000
 };
 var APPROPRIATE_VEHICLE_VALUE = 15000;
+var EMPLOYABLE_MIN_AGE = 15;
+var EMPLOYABLE_MAX_AGE = 67;
+function isEmployableAge(age) {
+  return age >= EMPLOYABLE_MIN_AGE && age < EMPLOYABLE_MAX_AGE;
+}
 var SELF_EMPLOYMENT_RETIREMENT_ALLOWANCE_PER_YEAR = 9000;
 function getAssetAllowanceByAge(age) {
   if (age < 30)
@@ -6030,15 +6035,23 @@ function calculateAssets(context) {
     };
   });
   const allowanceSum = communityAllowances.reduce((sum, person) => sum + person.allowance, 0);
-  const knownEmployablePersonId = context.isEmployable ? context.community.at(0)?.id : undefined;
+  const employablePersonIds = new Set(context.community.filter((person, index) => {
+    if (person.age === undefined || !isEmployableAge(person.age)) {
+      return false;
+    }
+    if (index === 0 && person.type === "adult" && !context.isEmployable) {
+      return false;
+    }
+    return true;
+  }).map((person) => person.id));
   const activePersonIds = new Set(context.community.map((person) => person.id));
   const activeItems = assets.items.filter((item) => activePersonIds.has(item.personId));
   const vehicles = activeItems.filter((item) => item.type === "Vehicle");
-  const exemptVehicleId = knownEmployablePersonId ? vehicles.filter((item) => item.personId === knownEmployablePersonId).map((item) => ({ id: item.id, net: netVehicleValue(item) })).sort((a, b) => b.net - a.net).at(0)?.id : undefined;
+  const exemptVehicleIds = new Set(vehicles.filter((item) => employablePersonIds.has(item.personId)).map((item) => ({ id: item.id, net: netVehicleValue(item) })).sort((a, b) => b.net - a.net).slice(0, employablePersonIds.size).map((item) => item.id));
   const vehicleCountable = new Map;
   vehicles.forEach((item) => {
     const net = netVehicleValue(item);
-    if (item.id === exemptVehicleId) {
+    if (exemptVehicleIds.has(item.id)) {
       const countable = Math.max(0, net - APPROPRIATE_VEHICLE_VALUE);
       vehicleCountable.set(item.id, { countable, exempt: net - countable });
       return;
@@ -6376,8 +6389,13 @@ function calculateAllowance(context) {
   ];
   const hasIncludedInsuranceDeduction = (person) => person.income.some((income) => employmentAllowanceIncomeTypes.includes(income.type) || basicDeductionIncomeTypes.includes(income.type) && income.amount > 0 || income.type === "VoluntarySocialYear" && (income.allowance ?? 0) > 0);
   const legitimate = context.community.filter((person) => {
-    const netIncome = person.income.reduce((sum, income) => sum + income.amount, 0);
-    return (person.type === "adult" || getChildAgeGroup(person.age) === "18+") && netIncome > 0 && !hasIncludedInsuranceDeduction(person);
+    const countableIncome = person.income.reduce((sum, income) => {
+      if (income.type === "ParentalAllowance") {
+        return sum + Math.max(0, income.amount - (income.allowance ?? 0));
+      }
+      return sum + income.amount;
+    }, 0);
+    return (person.type === "adult" || getChildAgeGroup(person.age) === "18+") && countableIncome > 0 && !hasIncludedInsuranceDeduction(person);
   });
   const incomeAllowance = context.community.flatMap((group) => group.income.filter((income) => income.allowance).map((income) => ({
     personId: group.id,
@@ -6452,7 +6470,6 @@ function calculateBenefitCommunity(context) {
     const individualAssets = calculateAssets({
       ...context,
       community: [child],
-      isEmployable: false,
       assets: {
         ...context.assets,
         items: context.assets.items.filter((asset) => asset.personId === child.id)
@@ -6520,7 +6537,6 @@ function calculateImmediateSupplement(context, benefitContext, excludedPersonIds
       const individualAssets = calculateAssets({
         ...context,
         community: [child],
-        isEmployable: false,
         assets: {
           ...context.assets,
           items: context.assets.items.filter((asset) => asset.personId === child.id)
@@ -6588,6 +6604,20 @@ function calculateOverall(context) {
     benefitCommunity: benefitContext.community,
     benefitCommunityRequiresManualReview,
     excludedPersonIds
+  };
+}
+function calculateParentalAllowance({
+  claim,
+  officialAllowance,
+  type
+}) {
+  const normalizedClaim = Math.max(0, Number(claim));
+  const normalizedOfficialAllowance = Math.max(0, Number(officialAllowance));
+  const maximumAllowance = type === "normal" ? 300 : 150;
+  const allowance = Math.min(normalizedOfficialAllowance, maximumAllowance, normalizedClaim);
+  return {
+    allowance: roundCurrency(allowance),
+    income: roundCurrency(normalizedClaim)
   };
 }
 function calculateSelfEmploymentIncome({
@@ -6665,6 +6695,8 @@ export {
   ChildAllowanceSchema,
   ChildBenefitTransferSchema,
   ChildSupplementSchema,
+  EMPLOYABLE_MAX_AGE,
+  EMPLOYABLE_MIN_AGE,
   EmploymentIncomeSchema,
   ExtendedAssetSchema,
   ExtendedIncomeSchema,
@@ -6706,6 +6738,7 @@ export {
   calculateImmediateSupplement,
   calculateIncome,
   calculateOverall,
+  calculateParentalAllowance,
   calculateSalary,
   calculateSelfEmploymentIncome,
   data_default as calculationReferenceData,
@@ -6716,5 +6749,6 @@ export {
   getAppropriateLivingSpace,
   getAssetAllowanceByAge,
   getChildAgeGroup,
-  incomeType
+  incomeType,
+  isEmployableAge
 };

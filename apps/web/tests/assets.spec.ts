@@ -360,3 +360,91 @@ test("keeps an appropriate car outside the countable assets", async ({
   await expect(page.getByText("Anrechenbares Vermögen")).toBeVisible();
   await expect(page.getByText("0,00 €", { exact: true })).toBeVisible();
 });
+
+test("exempts one appropriate vehicle for each employable person in the benefit community", async ({
+  page,
+}) => {
+  const state = {
+    community: [
+      {
+        id: "applicant",
+        name: "Antragsteller",
+        type: "adult",
+        age: 46,
+        attributes,
+        income: [],
+      },
+      {
+        id: "partner",
+        name: "Partner",
+        type: "adult",
+        age: 37,
+        attributes,
+        income: [],
+      },
+      {
+        id: "child-1",
+        name: "Kind 1",
+        type: "child",
+        age: 20,
+        attributes,
+        income: [],
+      },
+    ],
+    isEmployable: true,
+    spendings: { rent: 900, utilities: 300, heating: 400, sum: 1600 },
+    income: { sum: 0, allowance: 0 },
+    assets: {
+      items: [
+        {
+          id: "bank-1",
+          personId: "applicant",
+          type: "BankAccount",
+          amount: 2000,
+        },
+        {
+          id: "car-applicant",
+          personId: "applicant",
+          type: "Vehicle",
+          amount: 3000,
+          remainingLoan: 0,
+        },
+        {
+          id: "car-partner",
+          personId: "partner",
+          type: "Vehicle",
+          amount: 6000,
+          remainingLoan: 0,
+        },
+        {
+          id: "car-child1",
+          personId: "child-1",
+          type: "Vehicle",
+          amount: 5000,
+          remainingLoan: 0,
+        },
+      ],
+      hasReceivedBenefitsForOneYear: false,
+      selfEmploymentYearsWithoutPension: 0,
+    },
+  };
+
+  await loadState(page, state, "/antrag/vermoegen");
+
+  await expect(page.getByText("3.000,00 € frei")).toBeVisible();
+  await expect(page.getByText("6.000,00 € frei")).toBeVisible();
+  await expect(page.getByText("5.000,00 € frei")).toBeVisible();
+  await expect(
+    page.getByText("Anrechenbares Vermögen").locator("..")
+  ).toContainText("2.000,00 €");
+
+  await page.getByRole("button", { name: "Weiter" }).click();
+  await page.waitForURL("**/ergebnis");
+  await page.getByRole("tab", { name: "Berechnung" }).click();
+
+  const sheet = page.getByTestId("result-calculation");
+  await expect(sheet).toContainText("Zu berücksichtigendes Vermögen");
+  await expect(sheet).toContainText("2.000,00 €");
+  await expect(sheet).toContainText("Nicht berücksichtigtes Vermögen");
+  await expect(sheet).toContainText("14.000,00 €");
+});
