@@ -36,21 +36,23 @@ export function Progress() {
     allSteps.find((step) => step.id === currentSlug) ?? allSteps[0];
 
   return (
-    <div className="flex flex-col gap-3">
-      <div className="flex items-start justify-between gap-4">
-        <div className="flex flex-col gap-1">
+    <div className="flex min-w-0 flex-col gap-3">
+      <div className="flex items-start justify-between gap-3 sm:gap-4">
+        <div className="flex shrink-0 flex-col gap-1">
           <span className="text-xs font-medium tracking-wide text-muted-foreground uppercase">
             Fortschritt
           </span>
-          <p className="text-sm font-medium">
+          <p className="whitespace-nowrap text-sm font-medium">
             Schritt {currentStepNumber} von {totalSteps}
           </p>
         </div>
-        <div className="flex flex-col items-end gap-1 text-right">
-          <span className="max-w-52 truncate text-xs text-muted-foreground sm:max-w-none">
+        <div className="flex min-w-0 flex-col items-end gap-1 text-right">
+          <span className="w-full max-w-full truncate text-xs text-muted-foreground sm:max-w-none">
             {currentStep.title}
           </span>
-          <span className="text-sm font-medium">{progressValue}%</span>
+          <span className="text-sm font-medium tabular-nums">
+            {progressValue}%
+          </span>
         </div>
       </div>
       <ol className="flex flex-wrap items-center gap-2">
@@ -62,7 +64,7 @@ export function Progress() {
             applicableIndex !== -1 && applicableIndex < currentApplicableIndex;
           const isNavigable = isCurrent || isCompleted;
           const indicatorClassName = cn(
-            "block rounded-full transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50",
+            "relative block rounded-full transition-colors focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-ring/50 after:absolute after:-inset-2 after:content-['']",
             isCurrent
               ? "h-2.5 w-8 bg-primary"
               : isCompleted

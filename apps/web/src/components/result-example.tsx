@@ -36,10 +36,10 @@ export function ResultExample() {
       <div
         inert
         aria-hidden="true"
-        className="flex w-full max-w-3xl flex-col gap-6 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm [--step-spacing:--spacing(5)] sm:[--step-spacing:--spacing(6)]"
+        className="flex w-full max-w-3xl flex-col gap-6 overflow-hidden rounded-2xl border bg-card text-card-foreground shadow-sm [--step-spacing:--spacing(4)] sm:[--step-spacing:--spacing(6)]"
       >
-        <div className="grid auto-rows-min grid-cols-[1fr_auto] items-start gap-x-4 gap-y-1 px-(--step-spacing) pt-(--step-spacing)">
-          <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
+        <div className="grid auto-rows-min grid-cols-[minmax(0,1fr)_auto] items-start gap-x-3 gap-y-1 px-(--step-spacing) pt-(--step-spacing)">
+          <h2 className="hyphens-auto text-base font-semibold tracking-tight text-balance min-[360px]:text-lg sm:text-2xl">
             Ihr Berechnungsergebnis
           </h2>
           <Button
@@ -54,14 +54,14 @@ export function ResultExample() {
         </div>
         <div className="grow px-(--step-spacing) pb-(--step-spacing)">
           <div className="flex flex-col gap-2">
-            <div className="grid h-8 w-full grid-cols-3 items-center rounded-lg bg-muted p-[3px] text-xs font-medium sm:text-sm">
-              <span className="flex h-[calc(100%-1px)] items-center justify-center rounded-md border border-transparent bg-background px-1.5 py-0.5 text-foreground shadow-sm">
+            <div className="grid h-8 w-full grid-cols-3 items-center rounded-lg bg-muted p-[3px] text-[11px] font-medium min-[360px]:text-xs sm:text-sm">
+              <span className="flex h-[calc(100%-1px)] min-w-0 items-center justify-center truncate rounded-md border border-transparent bg-background px-1 py-0.5 text-foreground shadow-sm">
                 Ergebnis
               </span>
-              <span className="px-1.5 py-0.5 text-center text-foreground/60">
+              <span className="min-w-0 truncate px-1 py-0.5 text-center text-foreground/60">
                 Berechnung
               </span>
-              <span className="px-1.5 py-0.5 text-center text-foreground/60">
+              <span className="min-w-0 truncate px-1 py-0.5 text-center text-foreground/60">
                 Unterlagen
               </span>
             </div>
@@ -79,7 +79,7 @@ export function ResultExample() {
                 data-testid="result-preview-summary"
               >
                 <p className="flex items-baseline justify-center gap-x-2">
-                  <span className="text-4xl font-bold tracking-tight text-foreground md:text-5xl">
+                  <span className="text-3xl font-bold tracking-tight text-foreground sm:text-4xl md:text-5xl">
                     1.298,02 €
                   </span>
                 </p>
@@ -120,9 +120,9 @@ export function ResultExample() {
             Teilen
           </Button>
         </div>
-        <div className="mt-auto flex items-center justify-between gap-3 border-t bg-muted/35 px-(--step-spacing) py-4">
+        <div className="mt-auto flex flex-wrap items-center justify-between gap-2 border-t bg-muted/35 px-(--step-spacing) py-4 sm:gap-3">
           <Button
-            className="min-w-28"
+            className="px-3 sm:min-w-28 sm:px-4"
             size="lg"
             type="button"
             variant="secondary"
@@ -130,7 +130,12 @@ export function ResultExample() {
             <ArrowLeftIcon data-icon="inline-start" />
             Zurück
           </Button>
-          <Button size="lg" type="button" variant="secondary">
+          <Button
+            className="px-3 sm:px-4"
+            size="lg"
+            type="button"
+            variant="secondary"
+          >
             <RotateCwIcon data-icon="inline-start" />
             Neu starten
           </Button>

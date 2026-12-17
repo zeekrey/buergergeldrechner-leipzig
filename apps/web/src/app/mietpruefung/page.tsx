@@ -21,7 +21,7 @@ export default function StepDiseases() {
   >(undefined);
 
   return (
-    <div className="p-4 md:max-w-4xl mx-auto">
+    <div className="w-full p-4 md:max-w-4xl mx-auto">
       <Card>
         <CardHeader>
           <CardTitle>Bedarfsprüfung für Wohnkosten</CardTitle>
@@ -33,15 +33,15 @@ export default function StepDiseases() {
         <CardContent>
           <RentCalculation onResult={setResult} />
         </CardContent>
-        <CardFooter>
-          {result && (
+        {result && (
+          <CardFooter>
             <Alert>
               <CalculatorIcon className="h-4 w-4" />
               <AlertTitle>{result.title}</AlertTitle>
               <AlertDescription>{result.description}</AlertDescription>
             </Alert>
-          )}
-        </CardFooter>
+          </CardFooter>
+        )}
       </Card>
     </div>
   );

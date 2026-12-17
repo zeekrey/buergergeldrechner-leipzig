@@ -26,7 +26,7 @@ function TableCell({ className, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn(
-        "p-4 align-middle [&:has([role=checkbox])]:pr-0",
+        "min-w-0 break-words p-3 align-middle sm:p-4 [&:has([role=checkbox])]:pr-0",
         className,
       )}
       {...props}
@@ -74,7 +74,7 @@ export function ResultSheet({ state }: { state: TStepContext }) {
 
   return (
     <Table>
-      <TableBody className="grid grid-cols-2 sm:grid-cols-4">
+      <TableBody className="grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-4">
         {/* Base need */}
         <TableCell
           style={{
@@ -415,12 +415,12 @@ export function ResultSheet({ state }: { state: TStepContext }) {
         )}
         {/* overall sum  */}
         <>
-          <TableCell className="sm:col-span-3 bg-primary font-bold text-primary-foreground">
+          <TableCell className="hyphens-auto bg-primary font-bold text-primary-foreground sm:col-span-3">
             {resultStatus === "manual-review"
               ? "Vorläufiger Bedarf – manuelle Vermögensprüfung erforderlich"
               : "Grundsicherungsanspruch"}
           </TableCell>
-          <TableCell className="text-right bg-primary font-bold text-primary-foreground">
+          <TableCell className="whitespace-nowrap bg-primary text-right font-bold tabular-nums text-primary-foreground">
             {overall.toLocaleString("de-DE", {
               style: "currency",
               currency: "EUR",

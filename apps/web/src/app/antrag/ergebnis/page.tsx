@@ -186,7 +186,7 @@ export default function StepSummary() {
                       </CardDescription>
                     </div>
                   </CardHeader>
-                  <CardContent className="p-6 text-sm">
+                  <CardContent className="p-2 text-sm sm:p-6">
                     <ResultSheet state={state} />
                   </CardContent>
                   <CardFooter className="flex flex-row items-center border-t bg-muted/50 px-6 py-3">

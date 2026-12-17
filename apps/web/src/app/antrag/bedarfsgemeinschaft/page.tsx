@@ -140,27 +140,35 @@ export default function StepCommunity() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="">Person</TableHead>
+                  <TableHead>Person</TableHead>
                   <TableHead className="text-center">Mehrbedarfe</TableHead>
-                  <TableHead className="text-center"></TableHead>
+                  <TableHead className="w-10 px-1 text-right"></TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {state.community.map((person, index) => (
                   <TableRow key={index}>
-                    <TableCell className="font-medium">
+                    <TableCell className="whitespace-normal font-medium">
                       {person.name}
                       {person.type === "child" && (
-                        <span className="ml-1 text-muted-foreground">
+                        <span className="ml-1 inline-block text-muted-foreground">
                           ({person.age} {person.age < 2 ? "Jahr" : "Jahre"})
                         </span>
                       )}
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="whitespace-normal text-center">
                       <DropdownMenu>
-                        <DropdownMenuTrigger>
-                          {getExistingAttributes(person.attributes)}
-                          <PlusCircle className="w-3 h-3 ml-2 inline" />
+                        <DropdownMenuTrigger asChild>
+                          <Button
+                            className="h-auto min-h-10 max-w-full whitespace-normal px-2 py-1.5 font-normal"
+                            type="button"
+                            variant="ghost"
+                          >
+                            <span>
+                              {getExistingAttributes(person.attributes)}
+                            </span>
+                            <PlusCircle className="ml-1.5 size-3.5 shrink-0" />
+                          </Button>
                         </DropdownMenuTrigger>
                         <DropdownMenuContent>
                           {(person.type === "adult" ||
@@ -185,14 +193,16 @@ export default function StepCommunity() {
                         </DropdownMenuContent>
                       </DropdownMenu>
                     </TableCell>
-                    <TableCell className="text-center">
+                    <TableCell className="w-10 px-1 text-right">
                       {person.name !== "Antragsteller" && (
                         <Button
+                          aria-label={`${person.name} entfernen`}
+                          size="icon"
                           variant="ghost"
                           type="button"
                           onClick={() => handleRemove(person)}
                         >
-                          <XCircleIcon className="w-4 h-4" />
+                          <XCircleIcon className="size-4" />
                         </Button>
                       )}
                     </TableCell>

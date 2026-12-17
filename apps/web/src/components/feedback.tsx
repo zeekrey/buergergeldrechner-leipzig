@@ -25,7 +25,6 @@ import {
   PopoverTrigger,
 } from "@/components/ui/popover";
 import { sendEmail } from "@/lib/actions";
-import { cn } from "@/lib/utils";
 
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/textarea";
@@ -80,31 +79,32 @@ export function Feedback() {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" className="w-9 px-0">
+        <Button
+          aria-label="Feedback geben"
+          variant="ghost"
+          className="h-10 w-10 px-0 sm:h-9 sm:w-9"
+        >
           <MessageCircleQuestionIcon className="w-5 h-5" />
+          <span className="sr-only">Feedback geben</span>
         </Button>
       </PopoverTrigger>
-      <PopoverContent>
-        <div className="flex items-center pb-2">
+      <PopoverContent align="end" className="w-[min(calc(100vw-2rem),18rem)]">
+        <div className="flex items-center gap-2 pb-3">
           {typeof feedbackType !== "undefined" && (
             <Button
+              aria-label="Zurück zur Auswahl"
               variant="ghost"
-              className="text-sm"
+              size="icon-sm"
+              className="shrink-0"
               onClick={() => setFeedbackType(undefined)}
             >
               ←
             </Button>
           )}
-          <h4
-            className={cn(
-              "font-bold grow",
-              typeof feedbackType !== "undefined"
-                ? "pl-3 h-auto"
-                : "pl-14 h-12 pt-2"
-            )}
-          >
-            Feedback geben
-          </h4>
+          <h4 className="grow text-center font-bold">Feedback geben</h4>
+          {typeof feedbackType !== "undefined" && (
+            <span aria-hidden="true" className="size-7 shrink-0" />
+          )}
         </div>
 
         {typeof feedbackType === "undefined" ? (
@@ -113,23 +113,26 @@ export function Feedback() {
             onValueChange={(val: TFeedbackImprovement) => setFeedbackType(val)}
           >
             <div className="grid grid-cols-3 gap-2">
-              <RadioGroupItem value="issue">
-                <label className="flex flex-col justify-center items-center aspect-square bg-muted/40 hover:bg-muted rounded-lg cursor-pointer text-sm">
-                  <BugIcon className="pb-1" />
-                  Problem
-                </label>
+              <RadioGroupItem
+                value="issue"
+                className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg bg-muted/40 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <BugIcon className="mb-1 size-5" />
+                Problem
               </RadioGroupItem>
-              <RadioGroupItem value="improvement">
-                <label className="flex flex-col justify-center items-center aspect-square bg-muted/40 hover:bg-muted rounded-lg cursor-pointer text-sm">
-                  <FileQuestionIcon className="pb-1" />
-                  Frage
-                </label>
+              <RadioGroupItem
+                value="improvement"
+                className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg bg-muted/40 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <FileQuestionIcon className="mb-1 size-5" />
+                Frage
               </RadioGroupItem>
-              <RadioGroupItem value="other">
-                <label className="flex flex-col justify-center items-center aspect-square bg-muted/40 hover:bg-muted rounded-lg cursor-pointer text-sm">
-                  <LifeBuoyIcon className="pb-1" />
-                  Anderes
-                </label>
+              <RadioGroupItem
+                value="other"
+                className="flex aspect-square cursor-pointer flex-col items-center justify-center rounded-lg bg-muted/40 text-sm transition-colors hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+              >
+                <LifeBuoyIcon className="mb-1 size-5" />
+                Anderes
               </RadioGroupItem>
             </div>
           </RadioGroup>

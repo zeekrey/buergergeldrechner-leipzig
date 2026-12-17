@@ -164,22 +164,22 @@ export default function HomePage() {
             </Link>
           </div>
           <div className="text-center">
-            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-6xl">
+            <h1 className="break-words hyphens-auto text-2xl font-bold tracking-tight text-foreground min-[360px]:text-3xl sm:text-5xl lg:text-6xl">
               Grundsicherungsgeld, schnell und einfach berechnen
             </h1>
-            <p className="mt-6 text-lg leading-8 text-muted-foreground">
+            <p className="mt-6 text-base leading-7 text-muted-foreground sm:text-lg sm:leading-8">
               Ermitteln Sie Ihre möglichen Ansprüche in nur wenigen Schritten –
               transparent und unkompliziert. Bestens informiert und vorbereitet.
             </p>
-            <div className="mt-10 flex items-center justify-center gap-x-6">
+            <div className="mt-10 flex flex-wrap items-center justify-center gap-4 sm:gap-x-6">
               <Link
-                className={cn(buttonVariants({ variant: "default" }))}
+                className={cn(buttonVariants({ size: "lg", variant: "default" }))}
                 href="/antrag"
               >
                 Jetzt berechnen
               </Link>
               <a
-                className={cn(buttonVariants({ variant: "link" }))}
+                className={cn(buttonVariants({ size: "lg", variant: "link" }))}
                 href="#features"
               >
                 Mehr Informationen
@@ -198,7 +198,7 @@ export default function HomePage() {
                 <h2 className="text-base font-semibold leading-7 text-muted-foreground">
                   Einfach & sicher
                 </h2>
-                <p className="mt-2 text-3xl font-bold tracking-tight text-foreground sm:text-4xl">
+                <p className="mt-2 break-words hyphens-auto text-2xl font-bold tracking-tight text-foreground sm:text-4xl">
                   Grundsicherungsgeld berechnen
                 </p>
                 <p className="mt-6 text-lg leading-8 text-muted-foreground">
