@@ -65,9 +65,49 @@ describe("knowledge corpus", () => {
     expect(result.excerpts).toContainEqual(
       expect.objectContaining({ source: "knowledge/index.md" })
     );
-    expect(formatKnowledgeContext(result.excerpts)).toContain(
-      "Quelle: [knowledge/concepts/einkommen.md]"
-    );
+    const formatted = formatKnowledgeContext(result.excerpts);
+    expect(formatted).toContain("Abschnitt: Einkommen");
+    expect(formatted).not.toContain("knowledge/");
+    expect(formatted).not.toContain(".md");
+  });
+
+  it("strips local file links, file paths, and PDF page references from formatted excerpts", async () => {
+    const formatted = formatKnowledgeContext([
+      {
+        heading: "Quellenprofil: `dok_ba037135.pdf`",
+        source: "knowledge/sources/dok-ba037135.md",
+        text: [
+          "- **Datei:** `/Users/christian/Downloads/dok_ba037135.pdf`",
+          "Siehe [Zeitstand und Rechtsänderungen 2026](concepts/zeitstand-und-rechtsaenderungen-2026.md).",
+          "→ [Kapitelzusammenfassung](../chapters/01-foerdern-und-fordern.md)",
+          "Externer Hinweis: [Jobcenter](https://example.org/info.pdf).",
+          "**Quelle:** §§ 11–11b, 19 Abs. 3; PDF-S. 14–16, 27.",
+        ].join("\n"),
+      },
+    ]);
+
+    expect(formatted).toContain("Zeitstand und Rechtsänderungen 2026");
+    expect(formatted).toContain("§§ 11–11b, 19 Abs. 3.");
+    expect(formatted).toContain("[Jobcenter](https://example.org/info.pdf)");
+    expect(formatted).not.toContain("knowledge/");
+    expect(formatted).not.toContain("dok_ba037135.pdf");
+    expect(formatted).not.toContain("/Users/");
+    expect(formatted).not.toContain(".md");
+    expect(formatted).not.toContain("PDF-S.");
+    expect(formatted).not.toContain("Kapitelzusammenfassung");
+  });
+
+  it("never exposes local file references from the repository knowledge corpus", async () => {
+    const repositoryKnowledgeRoot = path.resolve(process.cwd(), "../../knowledge");
+    const chunks = await loadKnowledgeCorpus(repositoryKnowledgeRoot);
+    const formatted = formatKnowledgeContext(chunks);
+
+    expect(formatted).not.toContain("knowledge/");
+    expect(formatted).not.toContain("/Users/");
+    expect(formatted).not.toContain("PDF-S.");
+    expect(formatted).not.toMatch(/\.md\b/i);
+    expect(formatted).not.toMatch(/\.pdf\b/i);
+    expect(formatted).not.toMatch(/\[[^\]]+\]\((?!https?:\/\/)[^)]+\)/);
   });
 
   it.each([

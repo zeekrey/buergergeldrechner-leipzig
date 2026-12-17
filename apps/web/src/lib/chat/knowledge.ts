@@ -326,11 +326,27 @@ export function searchKnowledge(
   return { excerpts, inScope: true };
 }
 
+function sanitizeExcerptText(value: string) {
+  return value
+    .replace(/^→\s+\[[^\]]+\]\((?!https?:\/\/)[^)]+\)\s*$/gm, "")
+    .replace(/\[([^\]]+)\]\((?!https?:\/\/)[^)]+\)/g, "$1")
+    .replace(/^- \*\*Datei:\*\*.*$/gm, "")
+    .replace(
+      /https?:\/\/\S+|`?(?:\/(?:Users|home|root|tmp|var|opt|etc)\/[^\s`)\]]+|[\w./-]+\.(?:md|pdf))`?/gi,
+      (match) => (/^https?:\/\//i.test(match) ? match : "")
+    )
+    .replace(/;\s*PDF-S\.[^.\n`]*/g, "")
+    .replace(/\s*\(PDF-S\.[^)\n]*\)/g, "")
+    .replace(/\s*·\s*PDF-S\.[^|\n]*/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+}
+
 export function formatKnowledgeContext(excerpts: KnowledgeChunk[]) {
   return excerpts
     .map(
       (excerpt) =>
-        `Quelle: [${excerpt.source}]\nAbschnitt: ${excerpt.heading}\n${excerpt.text}`
+        `Abschnitt: ${sanitizeExcerptText(excerpt.heading)}\n${sanitizeExcerptText(excerpt.text)}`
     )
     .join("\n\n---\n\n");
 }
