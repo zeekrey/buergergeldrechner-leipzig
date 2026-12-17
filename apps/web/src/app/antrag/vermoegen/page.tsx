@@ -166,10 +166,10 @@ export default function StepAssets() {
                             );
                             return (
                               <TableRow key={asset.id}>
-                                <TableCell>
+                                <TableCell className="whitespace-normal break-words">
                                   {assetType[asset.type].label}
                                 </TableCell>
-                                <TableCell>
+                                <TableCell className="whitespace-normal tabular-nums">
                                   {formatEuro(asset.amount)}
                                   {itemResult && itemResult.exempt > 0 ? (
                                     <span className="text-muted-foreground">
@@ -177,7 +177,7 @@ export default function StepAssets() {
                                     </span>
                                   ) : null}
                                 </TableCell>
-                                <TableCell className="flex justify-center">
+                                <TableCell className="flex justify-end gap-0.5 px-1">
                                   <AssetDialog selectedAsset={asset}>
                                     <Button
                                       aria-label={`${assetType[asset.type].label} bearbeiten`}

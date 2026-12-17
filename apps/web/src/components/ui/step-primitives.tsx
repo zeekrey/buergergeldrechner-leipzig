@@ -1,8 +1,9 @@
-import { CircleHelpIcon } from "lucide-react";
-import { forwardRef } from "react";
-import Markdown from "react-markdown";
+"use client";
 
-import { QuestionChat } from "@/components/question-chat";
+import { CircleHelpIcon } from "lucide-react";
+import dynamic from "next/dynamic";
+import { forwardRef, Fragment, useState } from "react";
+
 import {
   Accordion,
   AccordionContent,
@@ -18,9 +19,32 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Spinner } from "@/components/ui/spinner";
 import { cn } from "@/lib/utils";
 
 import { ScrollArea } from "./scroll-area";
+
+const QuestionChat = dynamic(
+  () => import("@/components/question-chat").then((mod) => mod.QuestionChat),
+  {
+    loading: () => (
+      <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-2 p-6 text-sm text-muted-foreground">
+        <Spinner aria-label="Chat wird geladen" />
+        <span>Chat wird geladen …</span>
+      </div>
+    ),
+    ssr: false,
+  }
+);
+
+function renderInlineBold(text: string) {
+  return text.split(/(\*\*[^*]+\*\*)/g).map((part, index) => {
+    if (part.startsWith("**") && part.endsWith("**")) {
+      return <strong key={index}>{part.slice(2, -2)}</strong>;
+    }
+    return <Fragment key={index}>{part}</Fragment>;
+  });
+}
 
 export type StepPrimitiveProps = React.HTMLAttributes<HTMLDivElement>;
 
@@ -47,6 +71,8 @@ const StepTitle = forwardRef<
   HTMLDivElement,
   StepPrimitiveProps & { preview: string; title: string }
 >(({ children, className, preview, title, ...props }, ref) => {
+  const [open, setOpen] = useState(false);
+
   return (
     <div
       className={cn(
@@ -60,12 +86,12 @@ const StepTitle = forwardRef<
       <h2 className="text-xl font-semibold tracking-tight text-balance sm:text-2xl">
         {title}
       </h2>
-      <Dialog>
+      <Dialog onOpenChange={setOpen} open={open}>
         <DialogTrigger asChild>
           <Button
             aria-label="Hilfe"
-            className="rounded-full"
-            size="icon-sm"
+            className="h-10 w-10 rounded-full sm:h-9 sm:w-9"
+            size="icon"
             variant="ghost"
           >
             <CircleHelpIcon />
@@ -87,15 +113,7 @@ const StepTitle = forwardRef<
                     <span className="flex min-w-0 flex-1 flex-col gap-1 pr-4">
                       <span>{title}</span>
                       <span className="line-clamp-2 font-normal leading-5 text-muted-foreground">
-                        <Markdown
-                          components={{
-                            p: ({ children: previewChildren }) => (
-                              <>{previewChildren}</>
-                            ),
-                          }}
-                        >
-                          {preview.trim()}
-                        </Markdown>
+                        {renderInlineBold(preview.trim())}
                       </span>
                     </span>
                   </AccordionTrigger>
@@ -106,7 +124,7 @@ const StepTitle = forwardRef<
               </Accordion>
             </ScrollArea>
           ) : null}
-          <QuestionChat />
+          {open ? <QuestionChat /> : null}
         </DialogContent>
       </Dialog>
     </div>
@@ -129,7 +147,7 @@ const StepDescription = forwardRef<
       {...props}
     >
       <div className="prose prose-sm max-w-none text-muted-foreground dark:prose-invert [&_p]:my-0 [&_strong]:text-foreground">
-        <Markdown>{children}</Markdown>
+        <p>{renderInlineBold(children.trim())}</p>
       </div>
     </div>
   );

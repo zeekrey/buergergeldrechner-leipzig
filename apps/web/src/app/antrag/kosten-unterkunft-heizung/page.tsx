@@ -23,7 +23,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { ScrollArea } from "@/components/ui/scroll-area";
 import { StepContent, StepNavigation } from "@/components/ui/step-primitives";
 import {
   StepRoot,
@@ -143,102 +142,109 @@ export default function StepSpending() {
                 </FormItem>
               )}
             />
-            <ScrollArea className="flex-grow">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead className="">Position</TableHead>
-                    <TableHead className="text-right">Betrag</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <TableRow>
-                    <TableCell className="font-medium">
-                      Kaltmiete (Schuldzins bei Wohneigentum) in €
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <FormField
-                        control={form.control}
-                        name="rent"
-                        render={({ field }) => (
-                          <FormItem className="">
-                            <FormControl>
-                              <Input
-                                {...field}
-                                type="number"
-                                className="w-[160px]"
-                                placeholder="Kaltmiete"
-                                disabled={hasNoSpendings}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="font-medium">
-                      Nebenkosten in €
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <FormField
-                        control={form.control}
-                        name="utilities"
-                        render={({ field }) => (
-                          <FormItem className="">
-                            <FormControl>
-                              <Input
-                                {...field}
-                                type="number"
-                                placeholder="Nebenkosten"
-                                disabled={hasNoSpendings}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                  <TableRow>
-                    <TableCell className="font-medium">
-                      Heizkosten in €
-                    </TableCell>
-                    <TableCell className="w-[60px] text-right">
-                      <FormField
-                        control={form.control}
-                        name="heating"
-                        render={({ field }) => (
-                          <FormItem className="">
-                            <FormControl>
-                              <Input
-                                {...field}
-                                type="number"
-                                placeholder="Heizkosten"
-                                disabled={hasNoSpendings}
-                              />
-                            </FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )}
-                      />
-                    </TableCell>
-                  </TableRow>
-                </TableBody>
-                <TableFooter>
-                  <TableRow>
-                    <TableCell className="font-medium">Summe</TableCell>
-                    <TableCell className=" text-right">
-                      {sum.toLocaleString("de-DE", {
-                        currency: "EUR",
-                        style: "currency",
-                      })}
-                    </TableCell>
-                  </TableRow>
-                </TableFooter>
-              </Table>
-            </ScrollArea>
+            <Table>
+              <TableHeader>
+                <TableRow>
+                  <TableHead>Position</TableHead>
+                  <TableHead className="w-32 text-right sm:w-44">
+                    Betrag
+                  </TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody>
+                <TableRow>
+                  <TableCell className="whitespace-normal font-medium">
+                    Kaltmiete (Schuldzins bei Wohneigentum) in €
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <FormField
+                      control={form.control}
+                      name="rent"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              inputMode="decimal"
+                              className="ml-auto w-28 text-right sm:w-40"
+                              placeholder="Kaltmiete"
+                              disabled={hasNoSpendings}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="whitespace-normal font-medium">
+                    Nebenkosten in €
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <FormField
+                      control={form.control}
+                      name="utilities"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              inputMode="decimal"
+                              className="ml-auto w-28 text-right sm:w-40"
+                              placeholder="Nebenkosten"
+                              disabled={hasNoSpendings}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                </TableRow>
+                <TableRow>
+                  <TableCell className="whitespace-normal font-medium">
+                    Heizkosten in €
+                  </TableCell>
+                  <TableCell className="text-right">
+                    <FormField
+                      control={form.control}
+                      name="heating"
+                      render={({ field }) => (
+                        <FormItem>
+                          <FormControl>
+                            <Input
+                              {...field}
+                              type="number"
+                              inputMode="decimal"
+                              className="ml-auto w-28 text-right sm:w-40"
+                              placeholder="Heizkosten"
+                              disabled={hasNoSpendings}
+                            />
+                          </FormControl>
+                          <FormMessage />
+                        </FormItem>
+                      )}
+                    />
+                  </TableCell>
+                </TableRow>
+              </TableBody>
+              <TableFooter>
+                <TableRow>
+                  <TableCell className="whitespace-normal font-medium">
+                    Summe
+                  </TableCell>
+                  <TableCell className="text-right tabular-nums">
+                    {sum.toLocaleString("de-DE", {
+                      currency: "EUR",
+                      style: "currency",
+                    })}
+                  </TableCell>
+                </TableRow>
+              </TableFooter>
+            </Table>
           </StepContent>
           <Dialog open={dialogIsOpen} onOpenChange={setDialogOpen}>
             <StepNavigation className="flex-col items-stretch">

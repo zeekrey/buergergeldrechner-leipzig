@@ -119,7 +119,7 @@ export default function StepChildrenCount() {
             ))}
             <div className="items-center gap-4 flex pt-1">
               <Button
-                className="flex h-10 w-full items-center justify-between rounded-md border border-input text-input border-dashed cursor-pointer bg-background px-3 py-2 text-sm ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1"
+                className="flex h-10 w-full items-center justify-between rounded-md border border-dashed border-input bg-background px-3 py-2 text-sm text-muted-foreground hover:text-foreground cursor-pointer ring-offset-background placeholder:text-muted-foreground focus:outline-hidden focus:ring-2 focus:ring-ring focus:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1"
                 onClick={addChildren}
                 variant="ghost"
                 type="button"

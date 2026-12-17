@@ -96,7 +96,12 @@ export function RentCalculation({
               <FormItem>
                 <FormLabel>Personenanzahl der Bedarfsgemeinschaft</FormLabel>
                 <FormControl>
-                  <Input placeholder="Anzahl" type="number" {...field} />
+                  <Input
+                    inputMode="numeric"
+                    placeholder="Anzahl"
+                    type="number"
+                    {...field}
+                  />
                 </FormControl>
                 <FormDescription>
                   Wie viele Personen leben in der Bedarfsgemeinschaft?
@@ -112,7 +117,12 @@ export function RentCalculation({
               <FormItem>
                 <FormLabel>Grundmiete</FormLabel>
                 <FormControl>
-                  <Input placeholder="400,00€" type="number" {...field} />
+                  <Input
+                    inputMode="decimal"
+                    placeholder="400,00€"
+                    type="number"
+                    {...field}
+                  />
                 </FormControl>
                 <FormDescription>
                   Wie hoch ist die Grundmiete (Kaltmiete)?
@@ -128,7 +138,12 @@ export function RentCalculation({
               <FormItem>
                 <FormLabel>Kalte Betriebskosten</FormLabel>
                 <FormControl>
-                  <Input placeholder="100,00€" type="number" {...field} />
+                  <Input
+                    inputMode="decimal"
+                    placeholder="100,00€"
+                    type="number"
+                    {...field}
+                  />
                 </FormControl>
                 <FormDescription>
                   Wie hoch sind die kalten Betriebskosten (Nebenkosten)?
@@ -144,7 +159,12 @@ export function RentCalculation({
               <FormItem>
                 <FormLabel>Wohnfläche (m²)</FormLabel>
                 <FormControl>
-                  <Input placeholder="50" {...field} />
+                  <Input
+                    inputMode="decimal"
+                    placeholder="50"
+                    type="number"
+                    {...field}
+                  />
                 </FormControl>
                 <FormDescription>
                   Wie viel Wohnfläche steht insgesamt zur Verfügung?

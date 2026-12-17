@@ -342,39 +342,59 @@ export function RequiredDocuments() {
             <TableHeader>
               <TableRow>
                 <TableHead
-                  className="w-[40px]"
+                  className="w-10"
                   aria-label="Dokument erledigt"
                 />
                 <TableHead>Dokument</TableHead>
-                <TableHead>Beschreibung</TableHead>
+                <TableHead className="hidden sm:table-cell">
+                  Beschreibung
+                </TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {/* Section 1 */}
               <TableRow>
-                <TableCell colSpan={3} className="bg-muted/50 font-semibold">
+                <TableCell
+                  colSpan={3}
+                  className="bg-muted/50 whitespace-normal font-semibold"
+                >
                   Generell notwendige Dokumente
                 </TableCell>
               </TableRow>
               {generalDocs.map((d, i) => (
                 <TableRow key={`g-${i}`}>
-                  <TableCell className="align-top">
+                  <TableCell className="w-10 align-top">
                     <Checkbox aria-label={`Dokument erledigt: ${d.name}`} />
                   </TableCell>
-                  <TableCell className="font-medium">{d.name}</TableCell>
-                  <TableCell>{d.description ?? "—"}</TableCell>
+                  <TableCell className="whitespace-normal break-words font-medium">
+                    <div>{d.name}</div>
+                    {d.description ? (
+                      <div className="mt-0.5 font-normal text-muted-foreground sm:hidden">
+                        {d.description}
+                      </div>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="hidden whitespace-normal break-words sm:table-cell">
+                    {d.description ?? "—"}
+                  </TableCell>
                 </TableRow>
               ))}
 
               {/* Section 2 */}
               <TableRow>
-                <TableCell colSpan={3} className="bg-muted/50 font-semibold">
+                <TableCell
+                  colSpan={3}
+                  className="bg-muted/50 whitespace-normal font-semibold"
+                >
                   Dokumente auf Basis Ihrer Eingaben
                 </TableCell>
               </TableRow>
               {basedOnInputs.length === 0 ? (
                 <TableRow>
-                  <TableCell colSpan={3} className="text-muted-foreground">
+                  <TableCell
+                    colSpan={3}
+                    className="whitespace-normal text-muted-foreground"
+                  >
                     Keine zusätzlichen Unterlagen auf Basis Ihrer Angaben
                     erforderlich.
                   </TableCell>
@@ -382,28 +402,49 @@ export function RequiredDocuments() {
               ) : (
                 basedOnInputs.map((d, i) => (
                   <TableRow key={`b-${i}`}>
-                    <TableCell className="align-top">
+                    <TableCell className="w-10 align-top">
                       <Checkbox aria-label={`Dokument erledigt: ${d.name}`} />
                     </TableCell>
-                    <TableCell className="font-medium">{d.name}</TableCell>
-                    <TableCell>{d.description ?? "—"}</TableCell>
+                    <TableCell className="whitespace-normal break-words font-medium">
+                      <div>{d.name}</div>
+                      {d.description ? (
+                        <div className="mt-0.5 font-normal text-muted-foreground sm:hidden">
+                          {d.description}
+                        </div>
+                      ) : null}
+                    </TableCell>
+                    <TableCell className="hidden whitespace-normal break-words sm:table-cell">
+                      {d.description ?? "—"}
+                    </TableCell>
                   </TableRow>
                 ))
               )}
 
               {/* Section 3 */}
               <TableRow>
-                <TableCell colSpan={3} className="bg-muted/50 font-semibold">
+                <TableCell
+                  colSpan={3}
+                  className="bg-muted/50 whitespace-normal font-semibold"
+                >
                   Mögliche weitere Dokumente
                 </TableCell>
               </TableRow>
               {possibleFurtherDocs.map((d, i) => (
                 <TableRow key={`p-${i}`}>
-                  <TableCell className="align-top">
+                  <TableCell className="w-10 align-top">
                     <Checkbox aria-label={`Dokument erledigt: ${d.name}`} />
                   </TableCell>
-                  <TableCell className="font-medium">{d.name}</TableCell>
-                  <TableCell>{d.description ?? "—"}</TableCell>
+                  <TableCell className="whitespace-normal break-words font-medium">
+                    <div>{d.name}</div>
+                    {d.description ? (
+                      <div className="mt-0.5 font-normal text-muted-foreground sm:hidden">
+                        {d.description}
+                      </div>
+                    ) : null}
+                  </TableCell>
+                  <TableCell className="hidden whitespace-normal break-words sm:table-cell">
+                    {d.description ?? "—"}
+                  </TableCell>
                 </TableRow>
               ))}
             </TableBody>

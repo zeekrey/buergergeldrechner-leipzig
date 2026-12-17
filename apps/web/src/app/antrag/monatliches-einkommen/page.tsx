@@ -129,7 +129,7 @@ export default function StepSalary() {
                         {person.income.map((income) => (
                           <TableRow key={income.id}>
                             <TableCell
-                              className={cn({
+                              className={cn("whitespace-normal break-words", {
                                 "opacity-50":
                                   income.type === "ChildBenefitTransfer",
                               })}
@@ -137,7 +137,7 @@ export default function StepSalary() {
                               {incomeType[income.type].label}
                             </TableCell>
                             <TableCell
-                              className={cn({
+                              className={cn("whitespace-nowrap tabular-nums", {
                                 "opacity-50":
                                   income.type === "ChildBenefitTransfer",
                               })}
@@ -148,7 +148,7 @@ export default function StepSalary() {
                                 ? ` (${formatEuro(income.allowance)})`
                                 : null}
                             </TableCell>
-                            <TableCell className="flex justify-center">
+                            <TableCell className="flex justify-end gap-0.5 px-1">
                               {income.type === "ChildBenefitTransfer" ? (
                                 <Popover>
                                   <PopoverTrigger>
