@@ -144,7 +144,30 @@ export function QuestionChat() {
                                   <BubbleContent>
                                     {message.role === "assistant" ? (
                                       <div className="prose prose-sm max-w-none text-inherit prose-headings:text-inherit prose-p:text-inherit prose-strong:text-inherit prose-li:text-inherit">
-                                        <ReactMarkdown>{part.text}</ReactMarkdown>
+                                        <ReactMarkdown
+                                          components={{
+                                            a: ({ children, href }) => {
+                                              if (
+                                                !href ||
+                                                !/^https?:\/\//i.test(href)
+                                              ) {
+                                                return <>{children}</>;
+                                              }
+
+                                              return (
+                                                <a
+                                                  href={href}
+                                                  rel="noopener noreferrer"
+                                                  target="_blank"
+                                                >
+                                                  {children}
+                                                </a>
+                                              );
+                                            },
+                                          }}
+                                        >
+                                          {part.text}
+                                        </ReactMarkdown>
                                       </div>
                                     ) : (
                                       <p className="whitespace-pre-wrap">
