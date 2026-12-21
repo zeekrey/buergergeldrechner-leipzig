@@ -10,7 +10,8 @@
     "lint": "bun run --filter '*' --if-present lint",
     "test": "bun run test:unit",
     "test:unit": "bun run --filter '@grundsicherungsrechner/web' test:unit && bun run --filter 'calculation' test",
-    "test:e2e": "bun run --filter '@grundsicherungsrechner/web' test:e2e"
+    "test:e2e": "bun run --filter '@grundsicherungsrechner/web' test:e2e",
+    "eval:mcp": "bun run --filter '@grundsicherungsrechner/web' eval:mcp"
   },
   "keywords": [],
   "author": "",
