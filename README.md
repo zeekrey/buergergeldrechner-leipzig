@@ -19,11 +19,18 @@ The estimate does not replace an official assessment by the responsible Jobcente
 
 ## Project structure
 
-- `apps/web`: productive Next.js web application
+- `apps/web`: productive Next.js web application (including `/mcp` Streamable HTTP MCP server)
 - `packages/calculation`: shared calculation engine
-- `knowledge`: source documents used by the web application's chat knowledge retrieval
+- `knowledge`: source documents used by the web application's chat and MCP knowledge retrieval
+- `docs/mcp.md`: MCP server reference, client installation manuals, and eval documentation
 
-The chat runs in `apps/web` and calls Vercel AI Gateway directly; no separate LLM or RAG workspace is required.
+The chat and MCP multi-model evals run in `apps/web` and call Vercel AI Gateway directly; no separate LLM or RAG workspace is required.
+
+## MCP Server
+
+The application exposes a stateless Streamable HTTP [Model Context Protocol (MCP)](https://modelcontextprotocol.io/) server at `/mcp`, enabling AI agents to calculate the **Grundsicherungsanspruch**, run sub-calculations (such as **Vermögen**, **Bedarf**, **Einkommensfreibeträge**, **Kindergeldübertrag**, and **Mietprüfung**), and search/read the SGB II knowledge base.
+
+See [`docs/mcp.md`](docs/mcp.md) for full client installation manuals (Claude Code, Claude Desktop, Cursor, VS Code / GitHub Copilot, Codex, Windsurf) and eval automation details.
 
 ## Development
 

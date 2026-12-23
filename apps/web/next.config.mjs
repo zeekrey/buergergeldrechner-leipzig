@@ -14,6 +14,7 @@ const nextConfig = {
     },
     outputFileTracingIncludes: {
         '/api/chat': ['../../knowledge/**/*.md'],
+        '/mcp': ['../../knowledge/**/*.md'],
     },
     outputFileTracingRoot: repositoryRoot,
     pageExtensions: ['js', 'jsx', 'mdx', 'ts', 'tsx'],

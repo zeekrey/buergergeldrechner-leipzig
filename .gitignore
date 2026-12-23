@@ -9,6 +9,7 @@
 # testing
 /coverage
 test-results/
+eval-results/
 
 # next.js
 /.next/
