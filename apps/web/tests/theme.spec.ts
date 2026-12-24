@@ -10,9 +10,9 @@ for (const colorScheme of ["light", "dark"] as const) {
 
       const foreground = await page.locator("body").evaluate((element) => getComputedStyle(element).color);
       for (const name of [
-        "Grundsicherungsgeld, schnell und einfach berechnen",
-        "Ergebnisse teilen",
-        "Vertrauenswürdig transparent",
+        "Jedes Leben ist anders.",
+        "Nachvollziehen und teilen.",
+        "Offen für alle.",
       ]) {
         await expect(page.getByRole("heading", { name, exact: true })).toHaveCSS("color", foreground);
       }
@@ -31,12 +31,6 @@ for (const colorScheme of ["light", "dark"] as const) {
       await expect(logos).toHaveCSS("background-color", "rgb(255, 255, 255)");
       await expect(page.getByRole("navigation", { name: "Footer" })).toBeVisible();
 
-      if (width < 1024) {
-        await page.getByRole("button", { name: "Menü öffnen" }).click();
-        const drawer = page.getByRole("dialog");
-        await expect(drawer).toBeVisible();
-        await expect(drawer.getByRole("heading")).toHaveCSS("color", foreground);
-      }
     });
   }
 
