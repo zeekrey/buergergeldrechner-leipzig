@@ -1,0 +1,286 @@
+.home {
+  --paper: #f5f3ee;
+  --soft: #edeae3;
+  --ink: #ba261c;
+  background: var(--paper);
+}
+:global(.dark) .home {
+  --paper: #211f1d;
+  --soft: #302d29;
+  --ink: #ff897e;
+}
+.hero {
+  --map: clamp(980px, 100vw, 1300px);
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  min-height: clamp(680px, 94svh, 1000px);
+  text-align: center;
+  padding: 6rem 1rem 9rem;
+}
+/* Dotted Länder boundaries derived from isellsoap/deutschlandGeoJSON, 2_bundeslaender/4_niedrig. Leipzig sits 252 units east of center per 1000 map units. */
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url("../assets/germany-dots.webp") center / calc(2.4 * var(--map))
+    auto no-repeat;
+  mask-image: radial-gradient(
+    ellipse 38% 39% at 50% 45%,
+    transparent 40%,
+    #0003 70%,
+    black 100%
+  );
+}
+:global(.dark) .hero::before {
+  filter: invert(1);
+}
+.copy {
+  display: grid;
+  justify-items: center;
+  gap: 1.75rem;
+}
+.label {
+  font:
+    500 0.8125rem/1.5 ui-monospace,
+    monospace;
+  text-transform: uppercase;
+  letter-spacing: 0.09em;
+  color: var(--ink);
+}
+.copy h1,
+.heading {
+  font-weight: 650;
+  letter-spacing: -0.063em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+.copy h1 {
+  font-size: clamp(3rem, 6.45vw, 6.5rem);
+}
+.copy em,
+.heading em {
+  font:
+    italic 1.08em/1 Georgia,
+    "Times New Roman",
+    serif;
+  color: var(--ink);
+  letter-spacing: -0.062em;
+}
+.start {
+  --primary: #c42519;
+  --primary-foreground: white;
+  height: 3.5rem;
+  padding-inline: 1.75rem;
+  border-radius: 999px;
+  font-size: 1rem;
+  gap: 1.5rem;
+}
+.location {
+  position: absolute;
+  left: calc(50% + var(--map) * 0.252);
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: calc(var(--map) * 0.018);
+  aspect-ratio: 1;
+  background: radial-gradient(circle, var(--ink) 55%, transparent 60%) center /
+    33.333% 33.333% var(--paper);
+}
+.location::before {
+  content: "";
+  position: absolute;
+  inset: -35%;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .location::before {
+    animation: pulse 2.5s ease-out 2;
+  }
+}
+@keyframes pulse {
+  to {
+    transform: scale(3);
+    opacity: 0;
+  }
+}
+.location span {
+  position: absolute;
+  left: 150%;
+  top: 50%;
+  transform: translateY(-50%);
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--ink);
+  background: var(--paper);
+  font-weight: 600;
+  box-shadow: 0 0 10px 4px var(--paper);
+  padding-right: 0.4rem;
+}
+.location span::before {
+  content: "";
+  width: clamp(20px, 4vw, 70px);
+  height: 1px;
+  background: currentColor;
+}
+.trust {
+  position: absolute;
+  bottom: 2rem;
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  font-size: 0.875rem;
+  gap: 0.5rem 0;
+  background: var(--paper);
+  box-shadow: 0 0 18px 14px var(--paper);
+}
+.trust li + li::before {
+  content: "/";
+  margin-inline: 1.5rem;
+  opacity: 0.45;
+}
+.band {
+  border-top: 1px solid color-mix(in srgb, currentColor 14%, transparent);
+  padding: clamp(3.5rem, 7vw, 7rem) clamp(1rem, 5vw, 5rem);
+}
+.soft {
+  background: var(--soft);
+}
+.split,
+.support {
+  display: grid;
+  align-items: center;
+  max-width: 72rem;
+  margin-inline: auto;
+  gap: clamp(2rem, 6vw, 6rem);
+  grid-template-columns: 1fr 1.1fr;
+}
+.split > * {
+  min-width: 0;
+}
+.heading {
+  font-size: clamp(2.15rem, 4vw, 3.65rem);
+  margin: 1rem 0 1.5rem;
+}
+.body {
+  font-size: clamp(1rem, 1.4vw, 1.125rem);
+  line-height: 1.6;
+  color: color-mix(in srgb, currentColor 80%, transparent);
+}
+.check {
+  width: 1.15rem;
+  height: 1.15rem;
+  flex: none;
+  color: var(--ink);
+  margin-top: 0.15rem;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  border-bottom: 1px solid var(--ink);
+  font-weight: 600;
+  padding-block: 0.45rem;
+}
+.link:hover {
+  color: var(--ink);
+}
+.link svg {
+  width: 1.125rem;
+}
+.support {
+  padding: 3rem max(6vw, (100% - 72rem)/2);
+  max-width: none;
+  background: white;
+  color: #292725;
+}
+.results {
+  max-width: 82rem;
+  grid-template-columns: minmax(0, 49rem) 1fr;
+  gap: 4vw;
+}
+.results .heading {
+  font-size: clamp(2rem, 3.15vw, 3.25rem);
+}
+@media (width < 80rem) {
+  .results {
+    grid-template-columns: 1fr;
+    max-width: 49rem;
+  }
+}
+@media (width < 64rem) {
+  .split,
+  .support {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .split {
+    max-width: 49rem;
+  }
+  .support {
+    text-align: center;
+  }
+  .hero {
+    --map: 35rem;
+    --pin-x: 3rem;
+    --pin-y: 13rem;
+    min-height: 0;
+    padding: 4rem 1rem 24rem;
+  }
+  .hero::before {
+    background-position: calc(50% + var(--pin-x) - 0.252 * var(--map))
+      calc(100% - var(--pin-y) + 0.72 * var(--map));
+    mask-image: linear-gradient(
+      black,
+      #0001 14%,
+      #0001 47%,
+      black 63%,
+      black 86%,
+      transparent 96%
+    );
+  }
+  .copy {
+    gap: 1.25rem;
+  }
+  .copy h1 {
+    font-size: clamp(2.8rem, 11.6vw, 4.5rem);
+  }
+  .location {
+    top: calc(100% - var(--pin-y));
+    left: calc(50% + var(--pin-x));
+    width: 15px;
+  }
+  .location span {
+    font-size: 0.8rem;
+    gap: 0.2rem;
+  }
+  .location span::before {
+    width: 12px;
+  }
+  .trust {
+    font-size: 0.8rem;
+    bottom: 1.5rem;
+  }
+  .trust li + li::before {
+    margin-inline: 0.8rem;
+  }
+}
+@media (width < 36rem) {
+  .trust li:last-child {
+    width: 100%;
+  }
+  .trust li:last-child::before {
+    display: none;
+  }
+  .location span {
+    left: auto;
+    right: 155%;
+    flex-direction: row-reverse;
+    padding: 0 0 0 0.4rem;
+  }
+  .copy h1 em {
+    display: block;
+  }
+}
