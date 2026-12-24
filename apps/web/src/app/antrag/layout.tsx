@@ -1,22 +1,18 @@
-"use client";
+import type { Metadata } from "next";
+import type { ReactNode } from "react";
 
-import { ReactNode } from "react";
+import { AntragShell } from "./antrag-shell";
 
-import { StateProvider } from "@/components/context";
-import { SiteHeader } from "@/components/header";
-import { Toaster } from "@/components/ui/sonner";
-import { initialStepsState } from "@/lib/machine";
+export const metadata: Metadata = {
+  description:
+    "Grundsicherung Schritt für Schritt berechnen: Ermitteln Sie anonym Ihren möglichen Anspruch auf Grundsicherungsgeld (SGB II).",
+  robots: {
+    follow: true,
+    index: false,
+  },
+  title: "Grundsicherung berechnen",
+};
 
 export default function Layout({ children }: { children: ReactNode }) {
-  return (
-    <StateProvider initialState={initialStepsState.context}>
-      <Toaster position="bottom-right" />
-      <div className="flex flex-col min-h-dvh">
-        <SiteHeader />
-        <main className="grow flex flex-col justify-center items-center sm:py-6">
-          {children}
-        </main>
-      </div>
-    </StateProvider>
-  );
+  return <AntragShell>{children}</AntragShell>;
 }

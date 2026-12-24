@@ -1,48 +1,46 @@
-"use client";
+import type { Metadata } from "next";
 
-import { CalculatorIcon } from "lucide-react";
-import { useState } from "react";
-
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+  buildMietpruefungJsonLd,
+  defaultOpenGraph,
+  defaultTwitter,
+  getSiteUrl,
+  serializeJsonLd,
+} from "@/lib/seo";
 
-import { RentCalculation } from "./rent-calculation";
+import { MietpruefungClient } from "./mietpruefung-client";
 
-export default function StepDiseases() {
-  const [result, setResult] = useState<
-    { title: string; description: string } | undefined
-  >(undefined);
+const title = "Mietprüfung Grundsicherung Leipzig – Angemessene Miete (KdU)";
+const description =
+  "Prüfen Sie kostenlos und anonym, ob Ihre Bruttokaltmiete und Wohnfläche den angemessenen Kosten für Unterkunft und Heizung (KdU) in der Grundsicherung in Leipzig entsprechen.";
+
+export const metadata: Metadata = {
+  alternates: { canonical: "/mietpruefung" },
+  description,
+  openGraph: {
+    ...defaultOpenGraph,
+    description,
+    title,
+    url: "/mietpruefung",
+  },
+  title,
+  twitter: {
+    ...defaultTwitter,
+    description,
+    title,
+  },
+};
+
+export default function MietpruefungPage() {
+  const jsonLd = buildMietpruefungJsonLd(getSiteUrl());
 
   return (
-    <div className="w-full p-4 md:max-w-4xl mx-auto">
-      <Card>
-        <CardHeader>
-          <CardTitle>Bedarfsprüfung für Wohnkosten</CardTitle>
-          <CardDescription>
-            Hier können Sie die Höhe der angemessenen Kosten für Unterkunft und
-            Heizung (KdU) prüfen.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <RentCalculation onResult={setResult} />
-        </CardContent>
-        {result && (
-          <CardFooter>
-            <Alert>
-              <CalculatorIcon className="h-4 w-4" />
-              <AlertTitle>{result.title}</AlertTitle>
-              <AlertDescription>{result.description}</AlertDescription>
-            </Alert>
-          </CardFooter>
-        )}
-      </Card>
-    </div>
+    <>
+      <script
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        type="application/ld+json"
+      />
+      <MietpruefungClient />
+    </>
   );
 }
