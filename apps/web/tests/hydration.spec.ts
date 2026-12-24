@@ -12,23 +12,18 @@ async function holdClientScripts(page: Page) {
   return release;
 }
 
-test("mobile menu stays disabled until its client scripts are ready", async ({
+test("mobile calculator link is accessible before hydration", async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 800 });
   const release = await holdClientScripts(page);
   try {
     await page.goto("/", { waitUntil: "commit" });
-    const menu = page.getByRole("button", { name: "Menü öffnen" });
-    await expect(menu).toBeDisabled();
-    release();
-    await expect(menu).toBeEnabled();
-    await menu.click();
-    await expect(
-      page.getByRole("dialog", {
-        name: "Grundsicherungsrechner des Jobcenters Leipzig",
-      }),
-    ).toBeVisible();
+    const start = page.getByRole("link", { name: "Berechnung starten" });
+    await expect(start).toBeVisible();
+    await expect(start).toHaveAttribute("href", "/antrag");
+    await start.focus();
+    await expect(start).toBeFocused();
   } finally {
     release();
   }
