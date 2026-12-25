@@ -1,7 +1,7 @@
 "use client";
 
 import { CalculatorIcon } from "lucide-react";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import {
@@ -11,6 +11,7 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
+import { trackAnalyticsEvent } from "@/lib/fathom";
 
 import { RentCalculation } from "./rent-calculation";
 
@@ -18,6 +19,14 @@ export function MietpruefungClient() {
   const [result, setResult] = useState<
     { title: string; description: string } | undefined
   >(undefined);
+
+  const handleResult = useCallback(
+    (nextResult: { title: string; description: string }) => {
+      setResult(nextResult);
+      trackAnalyticsEvent("mietpruefung:calculated");
+    },
+    [],
+  );
 
   return (
     <div className="w-full p-4 md:max-w-4xl mx-auto">
@@ -32,7 +41,7 @@ export function MietpruefungClient() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <RentCalculation onResult={setResult} />
+          <RentCalculation onResult={handleResult} />
         </CardContent>
         {result && (
           <CardFooter>

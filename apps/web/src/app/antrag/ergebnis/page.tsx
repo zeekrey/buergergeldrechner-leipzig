@@ -4,7 +4,14 @@ import { calculateOverall } from "calculation";
 import { RotateCwIcon, ShareIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useCallback, useMemo, useState, useTransition } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useTransition,
+} from "react";
 import { toast } from "sonner";
 
 import { useStateContext } from "@/components/context";
@@ -24,6 +31,7 @@ import { StepRoot, StepTitle } from "@/components/ui/step-primitives";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import HelpMarkdown from "@/config/steps/ergebnis.mdx";
 import { useCompleteContext } from "@/hooks/use-complete-context";
+import { trackAnalyticsEvent } from "@/lib/fathom";
 import { initialStepsState, stepsConfig } from "@/lib/machine";
 
 import { createShareable } from "./actions";
@@ -40,11 +48,35 @@ export default function StepSummary() {
   const [isPending, startTransition] = useTransition();
   const [activeTab, setActiveTab] = useState("result");
   const [createdAt] = useState(() => Date.now());
+  const trackedCompletionRef = useRef(false);
+  const trackedDocumentsRef = useRef(false);
 
   const calculation = useMemo(
     () => (completeContext ? calculateOverall(completeContext) : undefined),
     [completeContext],
   );
+
+  useEffect(() => {
+    if (!calculation || trackedCompletionRef.current) return;
+    trackedCompletionRef.current = true;
+    trackAnalyticsEvent("calculation:completed");
+
+    if (calculation.resultStatus === "manual-review") {
+      trackAnalyticsEvent("result:manual-review");
+    } else if (calculation.overall > 0) {
+      trackAnalyticsEvent("result:eligible");
+    } else {
+      trackAnalyticsEvent("result:ineligible");
+    }
+  }, [calculation]);
+
+  const handleTabChange = useCallback((value: string) => {
+    setActiveTab(value);
+    if (value === "documents" && !trackedDocumentsRef.current) {
+      trackedDocumentsRef.current = true;
+      trackAnalyticsEvent("result:documents-viewed");
+    }
+  }, []);
 
   const allowanceSum = useMemo(
     () =>
@@ -68,6 +100,7 @@ export default function StepSummary() {
     startTransition(async () => {
       const result = await createShareable(JSON.stringify(state));
       if (result.success) {
+        trackAnalyticsEvent("result:shared");
         const data = JSON.parse(result.data);
         const { origin } = new URL(window?.location.href);
 
@@ -111,7 +144,7 @@ export default function StepSummary() {
         <HelpMarkdown />
       </StepTitle>
       <StepContent>
-        <Tabs value={activeTab} onValueChange={setActiveTab}>
+        <Tabs value={activeTab} onValueChange={handleTabChange}>
           <TabsList className="grid grid-cols-3 w-full print:hidden">
             <TabsTrigger value="result">Ergebnis</TabsTrigger>
             <TabsTrigger value="calculation">Berechnung</TabsTrigger>
@@ -127,7 +160,8 @@ export default function StepSummary() {
               assetExcess={assets.excess}
               housingCostReduction={housingCostReduction}
               requiresManualReview={resultStatus === "manual-review"}
-              onShowDocuments={() => setActiveTab("documents")}
+              onApplyClick={() => trackAnalyticsEvent("result:apply-clicked")}
+              onShowDocuments={() => handleTabChange("documents")}
             />
             {housingCostReduction > 0 && housingCostLimit !== null && (
               <div className="mb-5 rounded-lg border bg-muted/30 p-4 text-sm">
