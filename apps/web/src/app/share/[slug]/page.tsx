@@ -1,3 +1,5 @@
+import type { Metadata } from "next";
+
 import { neon } from "@neondatabase/serverless";
 
 import { ResultSheet } from "@/app/antrag/ergebnis/result-sheet";
@@ -7,6 +9,14 @@ import { Card } from "@/components/ui/card";
 import { TStepContext } from "@/lib/types";
 
 import { ContinueButton } from "./continue";
+
+export const metadata: Metadata = {
+  robots: {
+    follow: false,
+    index: false,
+  },
+  title: "Geteiltes Berechnungsergebnis",
+};
 
 async function getData(
   slug: string,

@@ -45,6 +45,7 @@ import {
 } from "@/components/ui/message-scroller";
 import { Spinner } from "@/components/ui/spinner";
 import { prepareChatRequest } from "@/lib/chat/transport";
+import { trackAnalyticsEvent } from "@/lib/fathom";
 
 const MAX_INPUT_CHARACTERS = 4_000;
 export function QuestionChat() {
@@ -76,6 +77,7 @@ export function QuestionChat() {
     }
     clearError();
     setInput("");
+    trackAnalyticsEvent("help-chat:question-sent");
     void sendMessage({ text });
   }
 

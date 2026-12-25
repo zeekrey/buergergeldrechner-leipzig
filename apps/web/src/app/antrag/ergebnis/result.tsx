@@ -20,6 +20,7 @@ export function Result({
   assetExcess = 0,
   housingCostReduction = 0,
   requiresManualReview = false,
+  onApplyClick,
   onShowDocuments,
 }: {
   communitySize: number;
@@ -30,6 +31,7 @@ export function Result({
   assetExcess?: number;
   housingCostReduction?: number;
   requiresManualReview?: boolean;
+  onApplyClick?: () => void;
   onShowDocuments?: () => void;
 }) {
   const isPositive = overall > 0;
@@ -111,7 +113,7 @@ export function Result({
               Benötigte Dokumente
             </Button>
             <Button asChild>
-              <a href="https://jobcenter.digital">
+              <a href="https://jobcenter.digital" onClick={onApplyClick}>
                 <ExternalLinkIcon className="w-4 h-4 mr-2" />
                 Jetzt beantragen
               </a>

@@ -7,33 +7,44 @@ import { ResultExample } from "@/components/result-example";
 import { StepExample } from "@/components/step-example";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader } from "@/components/ui/card";
+import {
+  buildHomeJsonLd,
+  defaultOpenGraph,
+  defaultTwitter,
+  getSiteUrl,
+  HOME_FAQS,
+  REPOSITORY_URL,
+  serializeJsonLd,
+} from "@/lib/seo";
 
 import SmartCityImage from "../assets/smart-city-challenge.webp";
 import StadtLeipzigImage from "../assets/stadt-leipzig.webp";
 import styles from "./home.module.css";
 
-const title = "Grundsicherungsrechner Leipzig";
+const title = "Grundsicherung berechnen – Grundsicherungsrechner 2026 | Leipzig";
 const description =
-  "Berechnen Sie Ihren möglichen Anspruch auf Grundsicherungsgeld in Leipzig – kostenlos, anonym und unverbindlich.";
+  "Grundsicherung berechnen (SGB II, ehemals Bürgergeld): Prüfen Sie kostenlos und anonym Ihren Anspruch auf Grundsicherungsgeld – inkl. Regelbedarf, Miete und Freibeträgen.";
 export const metadata: Metadata = {
-  title,
-  description,
   alternates: { canonical: "/" },
+  description,
   openGraph: {
-    title,
+    ...defaultOpenGraph,
     description,
-    siteName: title,
+    title,
     url: "/",
-    locale: "de_DE",
-    type: "website",
+  },
+  title: { absolute: title },
+  twitter: {
+    ...defaultTwitter,
+    description,
+    title,
   },
 };
 
-const repository = "https://github.com/zeekrey/buergergeldrechner-leipzig";
 const benefits = [
   "Sie starten direkt, ohne ein Konto anzulegen.",
-  "Der Rechner verarbeitet Ihre Angaben lokal auf Ihrem Gerät.",
-  "Er berücksichtigt auch Freibeträge und mögliche Mehrbedarfe.",
+  "Der Grundsicherungsrechner verarbeitet Ihre Angaben lokal auf Ihrem Gerät.",
+  "Er berücksichtigt Regelbedarf, Miete, Einkommen, Vermögen, Freibeträge und Mehrbedarfe nach SGB II.",
 ];
 const principles = [
   [
@@ -51,18 +62,27 @@ const principles = [
 ];
 
 export default function HomePage() {
+  const jsonLd = buildHomeJsonLd(getSiteUrl());
+
   return (
     <div className={styles.home}>
+      <script
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(jsonLd) }}
+        type="application/ld+json"
+      />
       <main>
         <section className={styles.hero}>
           <div className={styles.copy}>
-            <p className={styles.label}>Grundsicherung in Leipzig</p>
+            <p className={styles.label}>
+              Grundsicherungsrechner SGB II · Leipzig
+            </p>
             <h1>
               Jedes Leben ist <em>anders.</em>
             </h1>
-            <p className="mx-auto max-w-md text-balance text-lg sm:text-xl">
-              Berechnen Sie Ihren möglichen Anspruch auf Grundsicherungsgeld –
-              anonym und unverbindlich.
+            <p className="mx-auto max-w-lg text-balance text-lg sm:text-xl">
+              Grundsicherung berechnen (ehemals Bürgergeld): Prüfen Sie Ihren
+              möglichen Anspruch auf Grundsicherungsgeld – kostenlos, anonym und
+              unverbindlich.
             </p>
             <Button asChild size="lg" className={styles.start}>
               <Link href="/antrag">
@@ -82,13 +102,14 @@ export default function HomePage() {
         <section className={styles.band} id="features">
           <div className={styles.split}>
             <div>
-              <p className={styles.label}>Einfach & sicher</p>
+              <p className={styles.label}>Grundsicherung berechnen</p>
               <h2 className={styles.heading}>
                 Schritt für Schritt zum <em>Ergebnis.</em>
               </h2>
               <p className={styles.body}>
-                Ein paar Fragen zu Ihrem Haushalt, Ihrer Miete und Ihrem
-                Einkommen reichen für eine erste Einschätzung.
+                Ein paar Fragen zu Ihrer Bedarfsgemeinschaft, Ihrer Miete, Ihrem
+                Einkommen und Ihrem Vermögen reichen für eine erste Einschätzung
+                Ihres Grundsicherungsanspruchs beim Jobcenter.
               </p>
               <ul className="mt-6 grid gap-4">
                 {benefits.map((benefit) => (
@@ -139,7 +160,7 @@ export default function HomePage() {
               </li>
             ))}
           </ol>
-          <a className={styles.link} href={repository}>
+          <a className={styles.link} href={REPOSITORY_URL}>
             Projekt auf GitHub ansehen <ArrowUpRightIcon />
           </a>
         </section>
@@ -157,7 +178,7 @@ export default function HomePage() {
               </p>
               <a
                 className={`${styles.link} mt-6`}
-                href={`${repository}/blob/main/docs/mcp.md`}
+                href={`${REPOSITORY_URL}/blob/main/docs/mcp.md`}
               >
                 MCP-Server einrichten <ArrowUpRightIcon />
               </a>
@@ -181,6 +202,39 @@ export default function HomePage() {
                 ))}
               </CardContent>
             </Card>
+          </div>
+        </section>
+        <section className={styles.band} id="faq">
+          <div className={styles.faq}>
+            <p className={styles.label}>Häufige Fragen</p>
+            <h2 className={styles.heading}>
+              Wichtige Fragen zur <em>Grundsicherung.</em>
+            </h2>
+            <p className={styles.body}>
+              Hier finden Sie Antworten zur Berechnung der Grundsicherung für
+              Arbeitsuchende nach dem SGB II (Stand 2026) sowie zu Regelbedarf,
+              Vermögen und angemessener Miete.
+            </p>
+            <div className={styles.faqList}>
+              {HOME_FAQS.map((item) => (
+                <details key={item.question} className={styles.faqItem}>
+                  <summary className={styles.faqSummary}>
+                    {item.question}
+                  </summary>
+                  <p className={`${styles.body} ${styles.faqAnswer}`}>
+                    {item.answer}
+                  </p>
+                </details>
+              ))}
+            </div>
+            <div className="mt-8 flex flex-wrap items-center gap-6">
+              <Link className={styles.link} href="/antrag">
+                Grundsicherung jetzt berechnen <ArrowUpRightIcon />
+              </Link>
+              <Link className={styles.link} href="/mietpruefung">
+                Angemessene Miete (KdU) prüfen <ArrowUpRightIcon />
+              </Link>
+            </div>
           </div>
         </section>
         <section className={styles.support}>
@@ -207,8 +261,9 @@ export default function HomePage() {
       <footer>
         <nav
           aria-label="Footer"
-          className="flex justify-center gap-10 py-8 text-sm underline-offset-4 hover:*:underline"
+          className="flex flex-wrap justify-center gap-x-10 gap-y-3 px-4 py-8 text-sm underline-offset-4 hover:*:underline"
         >
+          <Link href="/mietpruefung">Mietprüfung (KdU)</Link>
           <a href="https://jobcenter-leipzig.de/ueber-uns/impressum/">
             Impressum
           </a>
